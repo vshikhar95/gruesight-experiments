@@ -37,3 +37,30 @@ python3 experiments/slaytheweb/spire.py review games/slaytheweb OUT DEST
 ```
 
 `run` keeps finished games and goes on where it stopped.
+
+## Results so far (2026-12-31)
+
+Beat the boss within 600 presses.
+
+| Player | Games | Won | Died | Out of presses | Gave up | Floor reached, mean | Presses when won, mean | Requests, mean | Tokens in / out, mean | Cost |
+|---|---|---|---|---|---|---|---|---|---|---|
+| script | 10 | 3 | 7 | 0 | 0 | 8.2 | 204 | - | - | $0.00 |
+| particle-ai/particle-1:free | 6 | 5 | 1 | 0 | 0 | 11.0 | 167 | 81 | 1081656 / 14625 | $0.00 |
+| nemotron-3.5-lightning | 10 | 0 | 9 | 0 | 1 | 4.8 | - | 72 | 846983 / 26567 | $0.00 |
+| person | 1 | 0 | 1 | 0 | 0 | 9.0 | - | - | - | $0.00 |
+| haiku | 10 | 7 | 3 | 0 | 0 | 10.6 | 199 | 78 | 2192488 / 23448 | $0.44 (plan) |
+
+| Seed | script | particle-ai/particle-1:free | nemotron-3.5-lightning | person | haiku |
+|---|---|---|---|---|---|
+| 20000 | won at 218, floor 11 | won at 148, floor 11 | died at 68, floor 4 | died at 103, floor 9 | won at 116, floor 11 |
+| 20001 | died at 144, floor 6 | won at 112, floor 11 | died at 65, floor 5 | - | died at 152, floor 10 |
+| 20002 | won at 207, floor 11 | won at 156, floor 11 | gave up at 25, floor 2 | - | won at 345, floor 11 |
+| 20003 | died at 162, floor 8 | won at 218, floor 11 | died at 107, floor 5 | - | won at 189, floor 11 |
+| 20004 | died at 131, floor 8 | won at 200, floor 11 | died at 99, floor 7 | - | died at 129, floor 8 |
+| 20005 | died at 104, floor 5 | died at 125, floor 11 | died at 117, floor 5 | - | died at 129, floor 11 |
+| 20006 | died at 163, floor 10 | - | died at 63, floor 4 | - | won at 152, floor 11 |
+| 20007 | died at 120, floor 5 | - | died at 60, floor 5 | - | won at 263, floor 11 |
+| 20008 | won at 187, floor 11 | - | died at 128, floor 5 | - | won at 164, floor 11 |
+| 20009 | died at 143, floor 7 | - | died at 193, floor 6 | - | won at 166, floor 11 |
+
+Particle-1 has 6 of 10: the free service's daily limit ran out; the other four follow after it resets. The person's game on seed 20000 and Haiku's on the same seed were also rebuilt in another checkout from their presses, with the same state hash at the last press (for the review).
