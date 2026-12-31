@@ -12,9 +12,9 @@ from test_gates import HEX, counts_for, good_rows, vstate
 
 REPO = Path(__file__).resolve().parents[2]
 CODEX = '[player]\nconnector = "codex-cli"\nmodel = "gpt-5"\nwall_secs = 600\n'
-LOOP = '[player]\nconnector = "tool-loop"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder:free"\n'
+LOOP = '[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder:free"\n'
 CHAIN = '[player]\nconnector = "langchain"\nprovider = "nvidia"\nmodel = "nvidia/some-model"\n'
-LOCAL = '[player]\nconnector = "tool-loop"\nprovider = "local"\nmodel = "llama3.2"\n'
+LOCAL = '[player]\nconnector = "rig"\nprovider = "local"\nmodel = "llama3.2"\n'
 
 
 @pytest.fixture(autouse=True)
@@ -49,24 +49,28 @@ def world(tmp_path, top="", none="", ref=""):
     ('[player]\nconnector = "codex-cli"\nmodel = "gpt-5"\n', "", "", "wall_secs is required"),
     ('[player]\nwall_secs = 60\n', "", "", "wall_secs is required .* refused for the others"),
     ('[player]\nconnector = "codex-cli"\nmodel = "gpt-5"\nwall_secs = 0\n', "", "", "wall_secs"),
-    ('[player]\nconnector = "tool-loop"\nmodel = "x:free"\n', "", "", "needs a player provider"),
-    ('[player]\nconnector = "tool-loop"\nmodel = "x"\nprovider = "gemini"\n', "", "", "report no cost"),
-    ('[player]\nconnector = "tool-loop"\nmodel = "x"\nprovider = "anthropic"\n', "", "", "report no cost"),
-    ('[player]\nconnector = "tool-loop"\nmodel = "x"\nprovider = "openai-responses"\n', "", "", "report no cost"),
-    ('[player]\nprovider = "local"\n', "", "", "provider is for connectors tool-loop and langchain only"),
-    ('[player]\nbase_url = "http://x"\n', "", "", "base_url is for connectors tool-loop and langchain only"),
-    ('[player]\nconnector = "codex-cli"\nmodel = "g"\nwall_secs = 5\nallow_paid = true\n', "", "", "allow_paid is for connectors tool-loop and langchain only"),
+    ('[player]\nconnector = "rig"\nmodel = "x:free"\n', "", "", "needs a player provider"),
+    ('[player]\nconnector = "rig"\nmodel = "x"\nprovider = "gemini"\n', "", "", "report no cost"),
+    ('[player]\nconnector = "rig"\nmodel = "x"\nprovider = "anthropic"\n', "", "", "report no cost"),
+    ('[player]\nconnector = "rig"\nmodel = "x"\nprovider = "openai-responses"\n', "", "", "report no cost"),
+    ('[player]\nprovider = "local"\n', "", "", "provider is for connectors rig and langchain only"),
+    ('[player]\nbase_url = "http://x"\n', "", "", "base_url is for connectors rig and langchain only"),
+    ('[player]\napi_key_env = "DEEPSEEK_API_KEY"\n', "", "", "api_key_env is for connectors rig and langchain only"),
+    ('[player]\nconnector = "codex-cli"\nmodel = "g"\nwall_secs = 5\nallow_paid = true\n', "", "", "allow_paid is for connectors rig and langchain only"),
     ('[player]\nconnector = "langchain"\nmodel = "x"\n', "", "", "langchain needs a player provider"),
     ('[player]\nconnector = "langchain"\nprovider = "openrouter"\nmodel = "x"\n', "", "", "not a `:free` model"),
-    ('[player]\nconnector = "tool-loop"\nprovider = "nvidia"\nmodel = "x"\n', "", "", "report no cost"),
-    ("why = true\n" + CHAIN, "", "", "why = true is for connector tool-loop only"),
-    ('told_placement = "system"\n' + CHAIN, "", "", "told_placement = \"system\" is for connector tool-loop only"),
+    ('[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "deepseek-chat"\nbase_url = "https://api.deepseek.com/v1"\n', "", "", "requires api_key_env"),
+    ('[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "x"\nbase_url = "https://other.example/v1"\n', "", "", "requires api_key_env"),
+    ('[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "x"\napi_key_env = "gsk_FAKE"\n', "", "", "safe uppercase env var name"),
+    ('[player]\nconnector = "rig"\nprovider = "local"\nmodel = "x"\nbase_url = "https://openrouter.ai/api/v1"\n', "", "", "use provider = \"openrouter\""),
+    ("why = true\n" + CHAIN, "", "", "why = true is for connector rig only"),
+    ('told_placement = "system"\n' + CHAIN, "", "", "told_placement = \"system\" is for connector rig only"),
     (LOCAL + 'base_url = "ftp://localhost/v1"\n', "", "", "http\\(s\\) URL"),
     (LOCAL + 'base_url = "localhost:11434"\n', "", "", "http\\(s\\) URL"),
     (LOCAL + "allow_paid = true\n", "", "", "openrouter only"),
-    ('[player]\nconnector = "tool-loop"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder"\n', "", "", "not a `:free` model"),
-    ('[player]\nconnector = "tool-loop"\nprovider = "openrouter"\nmodel = "x:free"\nallow_paid = true\n', "", "", "paid \\(non-`:free`\\) models only"),
-    (LOOP, 'connector = "claude-cli"\n', "", "provider is for connectors tool-loop and langchain only"),   # the arm inherits the table's provider: a mixed experiment names every key per arm
+    ('[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder"\n', "", "", "not a `:free` model"),
+    ('[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "x:free"\nallow_paid = true\n', "", "", "paid \\(non-`:free`\\) models only"),
+    (LOOP, 'connector = "claude-cli"\n', "", "provider is for connectors rig and langchain only"),   # the arm inherits the table's provider: a mixed experiment names every key per arm
 ])
 def test_a_player_table_the_relay_could_not_run_is_refused_at_load(tmp_path, top, none, ref, why):
     with pytest.raises(ExperimentError, match=why):
@@ -74,7 +78,7 @@ def test_a_player_table_the_relay_could_not_run_is_refused_at_load(tmp_path, top
 
 
 def test_allow_paid_needs_a_cost_cap(tmp_path):
-    m = world(tmp_path, '[player]\nconnector = "tool-loop"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder"\nallow_paid = true\n')
+    m = world(tmp_path, '[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder"\nallow_paid = true\n')
     m.write_text(m.read_text().replace("session_ceiling_usd = 0.2", "session_ceiling_usd = 0.0"))
     with pytest.raises(ExperimentError, match="session_ceiling_usd > 0"):
         experiment.load(m)
@@ -83,7 +87,7 @@ def test_allow_paid_needs_a_cost_cap(tmp_path):
 
 
 def test_mixed_transports_across_arms_are_refused(tmp_path):
-    m = world(tmp_path, "", "", 'connector = "tool-loop"\nprovider = "local"\nmodel = "llama3.2"\n')
+    m = world(tmp_path, "", "", 'connector = "rig"\nprovider = "local"\nmodel = "llama3.2"\n')
     with pytest.raises(ExperimentError, match="mix transports.*two experiments"):
         experiment.load(m)
     world(tmp_path, "", 'connector = "codex-cli"\nmodel = "gpt-5"\nwall_secs = 60\n', "")   # claude-cli and codex-cli share the mcp transport
@@ -118,7 +122,7 @@ def test_the_arm_table_wins_key_by_key(tmp_path):
     assert (a["model"], b["model"]) == ("qwen/qwen3-coder:free", "other/model:free")
     for p in (a, b):   # everything else is the top table's
         assert (p["connector"], p["provider"], p["base_url"], p["transport"], p["launcher_dir"], p["cost_basis"], p["key_env"]) == (
-            "tool-loop", "openrouter", "https://openrouter.example/api/v1", "tool_loop", "players/tool-loop", "reported", "OPENROUTER_API_KEY")
+            "rig", "openrouter", "https://openrouter.example/api/v1", "tool_loop", "players/rig", "reported", "OPENROUTER_API_KEY")
 
 
 def test_each_connector_resolves_its_provider_basis_and_launcher(tmp_path):
@@ -126,9 +130,13 @@ def test_each_connector_resolves_its_provider_basis_and_launcher(tmp_path):
     assert (c["provider"], c["cost_basis"], c["transport"], c["launcher"], c["wall_secs"], c["key_env"]) == ("openai", "subscription", "mcp", "players/codex/relay-child.sh", 600, None)
     loc = experiment.player_of(experiment.load(world(tmp_path, LOCAL)), "none")
     assert (loc["provider"], loc["cost_basis"], loc["base_url"], loc["key_env"], loc["transport"]) == ("local", "local", "http://localhost:11434/v1", None, "tool_loop")
+    nv = experiment.player_of(experiment.load(world(tmp_path / "nv", '[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "meta/llama-3.3-70b-instruct"\n')), "none")
+    assert (nv["provider"], nv["cost_basis"], nv["key_env"], nv["transport"], nv["launcher_dir"]) == ("nvidia", "trial", "NVIDIA_API_KEY", "tool_loop", "players/rig")
+    ds = experiment.player_of(experiment.load(world(tmp_path / "ds", '[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "deepseek-chat"\nbase_url = "https://api.deepseek.com/v1"\napi_key_env = "DEEPSEEK_API_KEY"\n')), "none")
+    assert (ds["provider"], ds["cost_basis"], ds["key_env"], ds["base_url"]) == ("openai-chat", "reported", "DEEPSEEK_API_KEY", "https://api.deepseek.com/v1")
     chain = experiment.player_of(experiment.load(world(tmp_path / "chain", CHAIN)), "ref")
     assert (chain["provider"], chain["cost_basis"], chain["key_env"], chain["transport"], chain["launcher_dir"]) == ("nvidia", "trial", "NVIDIA_API_KEY", "mcp", "players/langchain")
-    paid = experiment.player_of(experiment.load(world(tmp_path, '[player]\nconnector = "tool-loop"\nprovider = "openrouter"\nmodel = "deepseek/deepseek-chat"\nallow_paid = true\n')), "ref")
+    paid = experiment.player_of(experiment.load(world(tmp_path, '[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "deepseek/deepseek-chat"\nallow_paid = true\n')), "ref")
     assert paid["allow_paid"] is True and paid["cost_basis"] == "reported"
 
 
@@ -150,19 +158,19 @@ def test_the_player_tables_do_not_change_the_plan(tmp_path):
 @pytest.mark.parametrize("want,got,connector,ok", [
     ("haiku", "claude-haiku-5-5", "claude-cli", True),                  # the legacy substring rule
     ("sonnet", "claude-haiku-5-5", "claude-cli", False),
-    ("qwen/qwen3-coder:free", "qwen/qwen3-coder", "tool-loop", True),   # OpenRouter echoes the id without :free
-    ("qwen/qwen3-coder:free", "qwen/qwen3-coder:free", "tool-loop", True),
-    ("qwen/qwen3-coder", "qwen/qwen3-coder-flash", "tool-loop", False),
-    ("llama3.2", "llama3.2:latest", "tool-loop", True),
-    ("llama3.2:latest", "llama3.2", "tool-loop", True),
-    ("llama3.2", "llama3.2-vision", "tool-loop", False),                # not a substring match
-    ("llama3.2", "llama3.2-vision:latest", "tool-loop", False),
-    ("llama3.2:3b", "llama3.2:1b", "tool-loop", False),
+    ("qwen/qwen3-coder:free", "qwen/qwen3-coder", "rig", True),   # OpenRouter echoes the id without :free
+    ("qwen/qwen3-coder:free", "qwen/qwen3-coder:free", "rig", True),
+    ("qwen/qwen3-coder", "qwen/qwen3-coder-flash", "rig", False),
+    ("llama3.2", "llama3.2:latest", "rig", True),
+    ("llama3.2:latest", "llama3.2", "rig", True),
+    ("llama3.2", "llama3.2-vision", "rig", False),                # not a substring match
+    ("llama3.2", "llama3.2-vision:latest", "rig", False),
+    ("llama3.2:3b", "llama3.2:1b", "rig", False),
     ("GPT-5", "gpt-5", "codex-cli", True),
     ("gpt-5", "gpt-5-codex", "codex-cli", False),
-    ("", "anything", "tool-loop", False),                               # the want must not be empty
+    ("", "anything", "rig", False),                               # the want must not be empty
     ("", "anything", "claude-cli", False),
-    ("x", None, "tool-loop", False),
+    ("x", None, "rig", False),
 ])
 def test_the_one_model_rule(want, got, connector, ok):
     assert cycle_status.model_matches(want, got, connector) is ok
@@ -173,21 +181,21 @@ def test_the_one_model_rule(want, got, connector, ok):
 def test_relay_modelcheck_uses_the_rule(tmp_path):
     f = tmp_path / "claude.json"
     f.write_text(json.dumps({"modelUsage": {"llama3.2:latest": {}}}))
-    assert relay_lib.main(["modelcheck", str(f), "llama3.2", "tool-loop"]) == 0
-    assert relay_lib.main(["modelcheck", str(f), "llama3.2-vision", "tool-loop"]) == 1
+    assert relay_lib.main(["modelcheck", str(f), "llama3.2", "rig"]) == 0
+    assert relay_lib.main(["modelcheck", str(f), "llama3.2-vision", "rig"]) == 1
     assert relay_lib.main(["modelcheck", str(f), "llama", "claude-cli"]) == 0   # the substring rule only for claude-cli
     f.write_text("{}")
-    assert relay_lib.main(["modelcheck", str(f), "x", "tool-loop"]) == 0 and relay_lib.main(["modelcheck", str(f), "x", "tool-loop", "strict"]) == 1
+    assert relay_lib.main(["modelcheck", str(f), "x", "rig"]) == 0 and relay_lib.main(["modelcheck", str(f), "x", "rig", "strict"]) == 1
 
 
 # ---- the launch checks per connector ----
 
 @pytest.fixture
 def play_bin(tmp_path, monkeypatch):
-    """A binary whose `play --help` lists the flags the tool-loop launcher passes."""
+    """A binary whose `play --help` lists the flags the rig launcher passes."""
     b = tmp_path / "bin" / "playtrace"
     b.parent.mkdir()
-    b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --base-url --allow-paid --resume --ask --record'\n")
+    b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --base-url --api-key-env --allow-paid --resume --ask --record'\n")
     b.chmod(b.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setenv("PLAYTRACE_BIN", str(b))
     monkeypatch.delenv("RELAY_CHILD", raising=False)
@@ -232,12 +240,13 @@ def test_a_codex_launcher_that_does_not_pass_the_model_is_refused(tmp_path, play
     assert any("does not pass -m gpt-5" in p for p in got) and any("no PLAYTRACE_MODEL" in p for p in got), got
 
 
-@pytest.mark.parametrize("top", [LOCAL, LOOP])
-def test_a_tool_loop_launcher_is_probed_with_a_fake_play(tmp_path, play_bin, monkeypatch, top):
+@pytest.mark.parametrize("top", [LOCAL, LOOP, '[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "meta/llama-3.3-70b-instruct"\n'])
+def test_a_rig_launcher_is_probed_with_a_fake_play(tmp_path, play_bin, monkeypatch, top):
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("NVIDIA_API_KEY", "k")
     exp = loaded(tmp_path, top)
     assert exp_gates.launch_problems(exp) == []
-    bad_repo(tmp_path, monkeypatch, "players/tool-loop", "run-child.sh", '#!/bin/sh\nexec "$PLAYTRACE_BIN" play --provider x --model y\n')
+    bad_repo(tmp_path, monkeypatch, "players/rig", "run-child.sh", '#!/bin/sh\nexec "$PLAYTRACE_BIN" play --provider x --model y\n')
     assert any("does not call `play --provider" in p for p in exp_gates.launch_problems(exp))
 
 
@@ -275,7 +284,7 @@ def test_the_pinned_dirs_follow_the_connectors_the_arms_use(tmp_path):
     dirs = lambda exp: [d for _, d in exp_gates.pinned_dirs(exp)]
     assert exp_gates.pinned_dirs(experiment.load(make_world(tmp_path / "a"))) == exp_gates.PINNED_DIRS, "claude-only: the pin set of before"
     assert dirs(loaded(tmp_path / "b", "", 'connector = "codex-cli"\nmodel = "g"\nwall_secs = 5\n'))[-1] == "players/codex" and "players/claude-mcp" in dirs(loaded(tmp_path / "c", CODEX))
-    assert dirs(loaded(tmp_path / "d", LOOP)).count("players/tool-loop") == 1 and "players/claude-mcp" in dirs(loaded(tmp_path / "d", LOOP)), "claude-mcp is pinned whatever the arms use"
+    assert dirs(loaded(tmp_path / "d", LOOP)).count("players/rig") == 1 and "players/claude-mcp" in dirs(loaded(tmp_path / "d", LOOP)), "claude-mcp is pinned whatever the arms use"
 
 
 def test_the_launcher_sha_is_one_value_per_experiment(tmp_path, capsys):
@@ -291,8 +300,8 @@ def test_player_prints_the_shell_assignments_for_the_relay(tmp_path, capsys):
     m = world(tmp_path, LOOP, "", 'model = "other/model:free"\n')
     assert relay_lib.main(["player", str(m), "ref"]) == 0
     got = dict(l.split("=", 1) for l in capsys.readouterr().out.splitlines())
-    assert got == {"P_CONNECTOR": "tool-loop", "P_MODEL": "other/model:free", "P_PROVIDER": "openrouter", "P_BASEURL": "''", "P_ALLOWPAID": "''", "P_WALL": "''", "P_PTRANSPORT": "api",
-                   "P_LAUNCHER": str(REPO / "players/tool-loop/run-child.sh"), "P_KEYENV": "OPENROUTER_API_KEY"}
+    assert got == {"P_CONNECTOR": "rig", "P_MODEL": "other/model:free", "P_PROVIDER": "openrouter", "P_BASEURL": "''", "P_ALLOWPAID": "''", "P_WALL": "''", "P_PTRANSPORT": "api",
+                   "P_LAUNCHER": str(REPO / "players/rig/run-child.sh"), "P_KEYENV": "OPENROUTER_API_KEY"}
     assert relay_lib.main(["player", str(make_world(tmp_path / "x")), "none"]) == 0 and "P_PTRANSPORT=mcp" in capsys.readouterr().out
 
 
@@ -336,7 +345,7 @@ def test_the_twins_repository_copies_the_pinned_player_folders(tmp_path):
     dst = tmp_path / "dst"
     dst.mkdir()
     exp_plumbing._copy_repo(REPO, dst, exp)
-    assert (dst / "players/claude-mcp/run-child.sh").is_file() and (dst / "players/codex/relay-child.sh").is_file() and not (dst / "players/tool-loop").exists()
+    assert (dst / "players/claude-mcp/run-child.sh").is_file() and (dst / "players/codex/relay-child.sh").is_file() and not (dst / "players/rig").exists()
 
 
 # ---- the row's player fields ----
@@ -446,7 +455,7 @@ def test_verify_takes_the_want_from_the_rows_player_model(new_exp):
 
 def test_verify_wants_one_connector_provider_and_model_per_arm(new_exp):
     exp = player_exp(new_exp, *MIXED)
-    for k, v in (("connector", "tool-loop"), ("provider", "openrouter"), ("player_model", "gpt-5.1")):
+    for k, v in (("connector", "rig"), ("provider", "openrouter"), ("player_model", "gpt-5.1")):
         rows = player_rows(exp)
         next(r for r in rows if r["arm"] == "ref")[k] = v
         found = [f for f in verify(exp, rows, None).blocking if f.check == "uniformity"]

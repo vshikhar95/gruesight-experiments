@@ -44,7 +44,7 @@ def check(run, connector, **kw):
 
 
 @pytest.mark.parametrize("connector,make,files,steps", [
-    ("tool-loop", tool_loop, ["play/log.jsonl", "play/transcript.jsonl"], 1),
+    ("rig", tool_loop, ["play/log.jsonl", "play/transcript.jsonl"], 1),
     ("langchain", tool_loop, ["play/log.jsonl", "play/transcript.jsonl"], 1),
     ("codex-cli", codex, ["cycle/codex/rollout-1.jsonl", "cycle/codex/codex.jsonl"], 3),
     ("claude-cli", claude, ["cycle/agent-otel.jsonl"], 4)])
@@ -62,13 +62,13 @@ def test_a_clean_trace_passes_and_no_whole_trace_never_does(tmp_path, connector,
             assert not r["ok"] and "no usable trace" in r["problems"][0], (f, r)
 
 
-def test_a_planted_call_in_the_tool_loop(tmp_path):
+def test_a_planted_call_in_the_rig_player(tmp_path):
     tool_loop(tmp_path, {"id": "c3", "name": "read_file", "is_error": True})
-    assert check(tmp_path, "tool-loop")["problems"] == ["player: read_file"], "a refused call is an attempt"
+    assert check(tmp_path, "rig")["problems"] == ["player: read_file"], "a refused call is an attempt"
     # one that only the transcript has (the loop stopped before it reached that call)
     tool_loop(tmp_path)
     write(tmp_path / "play/transcript.jsonl", [{"role": "assistant", "calls": [{"id": "c9", "name": "bash"}]}])
-    assert check(tmp_path, "tool-loop")["problems"] == ["player: bash"]
+    assert check(tmp_path, "rig")["problems"] == ["player: bash"]
 
 
 def test_codex_calls_after_the_run_are_read_from_their_own_folder(tmp_path):
@@ -200,7 +200,7 @@ def test_the_calls_after_the_run_may_only_use_the_note_tools(tmp_path):
 def test_the_note_tools_pass_under_their_names_now_and_in_older_runs(tmp_path):
     names = ["save_note", "replace_note", "withdraw_note", "list_notes", "note", "notes"]   # withdraw_note and the last two: runs made before 2026-12-30
     tool_loop(tmp_path, *[{"id": "n%d" % i, "name": n, "is_error": False} for i, n in enumerate(names)])
-    r = check(tmp_path, "tool-loop", steps=1)
+    r = check(tmp_path, "rig", steps=1)
     assert r["ok"] and set(names) <= set(r["calls"]), r
 
 
@@ -210,5 +210,5 @@ def test_an_unknown_connector_is_not_ok(tmp_path):
 
 def test_main_prints_one_line_and_its_status(tmp_path, capsys):
     tool_loop(tmp_path)
-    assert trace_check.main([str(tmp_path), "tool-loop", "--steps", "1"]) == 0 and json.loads(capsys.readouterr().out)["ok"]
+    assert trace_check.main([str(tmp_path), "rig", "--steps", "1"]) == 0 and json.loads(capsys.readouterr().out)["ok"]
     assert trace_check.main([str(tmp_path), "codex-cli"]) == 1

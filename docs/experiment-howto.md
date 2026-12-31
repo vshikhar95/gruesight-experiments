@@ -126,14 +126,15 @@ An arm config may carry a disguise. Its `[lexicon]` path is relative to the arm 
 
 | Key | Meaning |
 |---|---|
-| `connector` | `claude-cli` (default), `codex-cli`, `langchain` or `tool-loop`. `langchain` needs `make langchain` once (`players/langchain/README.md`). |
+| `connector` | `claude-cli` (default), `codex-cli`, `langchain` or `rig` (wraps `playtrace play`, built on `rig-core`). `langchain` needs `make langchain` once (`players/langchain/README.md`). |
 | `model` | Required unless the connector is `claude-cli`, which defaults to `guards.model`. |
-| `provider` | `langchain` and `tool-loop` only, required: `openrouter` or `local`, and for `langchain` also `nvidia`. `anthropic`, `openai-responses` and `gemini` are refused: no cost is reported for them, so no cost cap could hold. |
-| `base_url` | `langchain` and `tool-loop` only, an http(s) URL. For `local` the default is Ollama, `http://localhost:11434/v1`. |
-| `allow_paid` | `langchain` or `tool-loop` with `openrouter` only (false). The rule is `playtrace play`'s: a `:free` model needs nothing; any non-`:free` OpenRouter model needs `allow_paid = true` and `guards.session_ceiling_usd > 0` (and stops immediately with `cost_unknown` if a response omits cost). The cost cap `guards.session_ceiling_usd` is always passed to the player; a session over it aborts the relay with exit 4, as for Claude. |
+| `provider` | `langchain` and `rig` only, required: `openrouter`, `nvidia`, `openai-chat`, or `local`. `anthropic`, `openai-responses` and `gemini` are refused: no cost is reported for them, so no dollar ceiling could hold. |
+| `base_url` | `langchain` and `rig` only, an http(s) URL. For `local` the default is Ollama, `http://localhost:11434/v1`. Setting `base_url` with `openai-chat` or `nvidia` requires `api_key_env`; pointing non-`openrouter` providers at `openrouter.ai` is refused. |
+| `api_key_env` | `langchain` and `rig` only, optional uppercase env var name (e.g. `DEEPSEEK_API_KEY`, `LITELLM_API_KEY`) overriding the provider's default key variable. |
+| `allow_paid` | `langchain` or `rig` with `openrouter` only (false). The rule is `playtrace play`'s: a `:free` model needs nothing; any non-`:free` OpenRouter model needs `allow_paid = true` and `guards.session_ceiling_usd > 0` (and stops immediately with `cost_unknown` if a response omits cost). The cost cap `guards.session_ceiling_usd` is always passed to the player (omitted for `rig` on `nvidia`, which is a trial endpoint); a session over it aborts the relay with exit 4, as for Claude. |
 | `wall_secs` | Required for `codex-cli`, refused otherwise. Codex has no turn or cost cap, so the relay's wrapper stops it after this many seconds and the run closes `turn_cap`. |
 
-Loading refuses: a key the connector cannot take, an unknown connector or provider, a model or provider missing, a bad `base_url`, a paid OpenRouter model that `play` would refuse, a `note_method` or `probe` whose calls the arm's player cannot make (`resume` continues the player's session, `ask` is a fresh question; every connector can do both), and arms that mix transports (`claude-cli`, `codex-cli` and `langchain` use `mcp`, `tool-loop` uses `tool_loop`: so an open model through `langchain` can be in one experiment with Claude or Codex, and one through `tool-loop` cannot). Because the tables merge key by key, a manifest that mixes connectors puts the player keys in the arms' tables and none at the top, or an arm inherits keys it cannot take (for example `wall_secs`).
+Loading refuses: a key the connector cannot take, an unknown connector or provider, a model or provider missing, a bad `base_url`, a paid OpenRouter model that `play` would refuse, a `note_method` or `probe` whose calls the arm's player cannot make (`resume` continues the player's session, `ask` is a fresh question; every connector can do both), and arms that mix transports (`claude-cli`, `codex-cli` and `langchain` use `mcp`, `rig` uses `tool_loop`: so an open model through `langchain` can be in one experiment with Claude or Codex, and one through `rig` cannot). Because the tables merge key by key, a manifest that mixes connectors puts the player keys in the arms' tables and none at the top, or an arm inherits keys it cannot take (for example `wall_secs`).
 
 The player tables are in no plan row, but the manifest is pinned and every plan row carries its sha, so editing `[player]` after the freeze is refused by the gate (`pin ... changed`, `the plan differs from the freeze`). One example per connector:
 
@@ -149,21 +150,21 @@ connector = "codex-cli"
 model = "gpt-5"
 wall_secs = 1800           # the wall time that ends a session
 
-# an open model through LangChain, on NVIDIA's free trial service (or provider = "openrouter" or "local"):
+# an open model through LangChain, on NVIDIA's free trial service (or provider = "openrouter", "openai-chat", or "local"):
 [player]
 connector = "langchain"
 provider = "nvidia"
 model = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
-# an open model through OpenRouter, free tier, on the built-in tool loop:
+# an open model through OpenRouter, free tier, on the built-in Rig loop (`playtrace play`):
 [player]
-connector = "tool-loop"
+connector = "rig"
 provider = "openrouter"
 model = "qwen/qwen3-coder:free"
 
 # a local model through Ollama (no key, no cost):
 [player]
-connector = "tool-loop"
+connector = "rig"
 provider = "local"
 model = "llama3.2"
 base_url = "http://localhost:11434/v1"   # optional: this is the default
@@ -171,7 +172,7 @@ base_url = "http://localhost:11434/v1"   # optional: this is the default
 
 A Claude arm and a Codex arm in one experiment: no top-level `[player]`, and `[arm.player]` with `connector = "codex-cli"`, `model` and `wall_secs` under the Codex arm only.
 
-**The provider key.** The relay reads `OPENROUTER_API_KEY` (or `NVIDIA_API_KEY`) from its own environment and hands it to the player on an inherited file descriptor (never in a command line), and only for a row of that provider; it is never written to a file or the log. Put it in the environment before you start the relay, for example `set -a; . ./.env; set +a` (with `.env` holding `OPENROUTER_API_KEY=...`, git-ignored), then run `relay.sh`. The gate checks that the variable is set and not empty. OpenRouter's "bring your own key" is not supported: `usage.cost` would be only OpenRouter's fee, not the model's price.
+**The provider key.** The relay reads the arm's key variable (`OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, `OPENAI_API_KEY`, or custom `api_key_env`) from its own environment and hands it to the player on an inherited file descriptor (never in a command line), and only for a row of that provider; it is never written to a file or the log. Put it in the environment before you start the relay, for example `set -a; . ./.env; set +a` (with `.env` holding `OPENROUTER_API_KEY=...`, git-ignored), then run `relay.sh`. The gate checks that the variable is set and not empty. OpenRouter's "bring your own key" is not supported: `usage.cost` would be only OpenRouter's fee, not the model's price.
 
 What the ledger records for each row, stamped by the harness from the resolver and never from the child: `connector` (the launcher), `provider` (who served the model: `anthropic`, `openai`, `openrouter`, `nvidia`, `local`), `player_model` (the model asked for), `cost_basis`, `preset` (from the arm config), `tokens_in` and `tokens_out` (from the child's result), `run_config_sha256` (the exact config file the binary was handed) and the run's effective `budget_shown`, `claims_told`, `note_limit`, `turn_cap`, `step_deadline_secs` and `rebuild_secs`. The first four of those last six are read from the run itself (a fork's `[store]` is laid over its parent's, so the manifest's value may not be the effective one) when the binary prints them, else left out; the deadlines are the plan's value, else 300 and 600. `cost_basis` is `reported` (Claude, and OpenRouter's own `usage.cost`; a free model reports 0), `local` (a local server, so 0), `trial` (NVIDIA's hosted trial service: limited in rate, not charged, so 0) or `subscription` (Codex under a ChatGPT login: the cost of 0 is **not** money spent, only tokens are recorded).
 
@@ -269,7 +270,7 @@ It needs `PLAYTRACE_WORKSPACE` (exit 2 without it), the manifest, and the pass o
 
 1. forks the checkpoint at its tick with the arm's settings, and writes a marker file;
 2. starts the run's daemon (the process that owns the game engine and commits steps);
-3. launches one isolated player through the arm's launcher (`players/claude-mcp/run-child.sh` for Claude, `players/codex/relay-child.sh`, `players/tool-loop/run-child.sh`; section 2, "Who plays") with the arm's model (`guards.model` unless a player table says otherwise) and `--max-turns` the turn cap. Every launcher is called `<launcher> <max-turns> <prompt> --output-format json` with `PLAYTRACE_MODEL`, `PLAYTRACE_PROVIDER`, `PLAYTRACE_BASE_URL`, `PLAYTRACE_MAX_COST_USD`, `PLAYTRACE_ALLOW_PAID` and `PLAYTRACE_WALL_SECS` in its environment and prints one Claude-shaped result JSON;
+3. launches one isolated player through the arm's launcher (`players/claude-mcp/run-child.sh` for Claude, `players/codex/relay-child.sh`, `players/langchain/run-child.sh`, `players/rig/run-child.sh`; section 2, "Who plays") with the arm's model (`guards.model` unless a player table says otherwise) and `--max-turns` the turn cap. Every launcher is called `<launcher> <max-turns> <prompt> --output-format json` with `PLAYTRACE_MODEL`, `PLAYTRACE_PROVIDER`, `PLAYTRACE_BASE_URL`, `PLAYTRACE_API_KEY_ENV`, `PLAYTRACE_MAX_COST_USD`, `PLAYTRACE_ALLOW_PAID` and `PLAYTRACE_WALL_SECS` in its environment and prints one Claude-shaped result JSON;
 4. closes the run if the player stopped early (`turn_cap` if its result says it hit the turn limit, else `closed_by_harness`);
 5. exports the run, replays it, runs the arm's note method and probe, and a leak check for a disguised run;
 6. writes one ledger row, then checks that the model that ran is the manifest's and the cost is under the ceiling.

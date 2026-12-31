@@ -154,6 +154,11 @@ def test_the_money_and_the_key(tmp_path):
     for name, model, env, why in (("nokey", "x:free", {}, "OPENROUTER_API_KEY is not set"), ("notfree", "x", k, "not a `:free` model"), ("nocap", "x", {**k, "PLAYTRACE_ALLOW_PAID": "1", "PLAYTRACE_MAX_COST_USD": "0"}, "--max-cost-usd")):
         out, _, sent = launch(tmp_path / name, paid, provider="openrouter", model=model, **env)
         assert out["is_error"] and out["total_cost_usd"] is None and sent == [] and why in out["stderr"], out
+    # generic openai-chat with custom key over fd 7 works and fails closed on unknown cost
+    out, _, sent = launch(tmp_path / "ds_paid", paid, budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", PLAYTRACE_KEY_ENV="DEEPSEEK_API_KEY", PLAYTRACE_KEY_FD="7")
+    assert (out["stop_reason"], out["total_cost_usd"]) == ("max_cost", 0.6) and sent[0]["auth"] == "Bearer ds-secret"
+    out, _, sent = launch(tmp_path / "ds_unknown", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", PLAYTRACE_KEY_ENV="DEEPSEEK_API_KEY", PLAYTRACE_KEY_FD="7")
+    assert (out["stop_reason"], out["total_cost_usd"], len(sent)) == ("cost_unknown", None, 1)
 
 
 @needs_langchain

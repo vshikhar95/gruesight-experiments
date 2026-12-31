@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The quickstart experiment: does a player do better with notes from an earlier run? Three short runs on the mock game, through the real pipeline
 # (checkpoint, manifest, gate, relay, notebook, ledger, seal). The default player is a script: no model, no key, no cost.
-# usage: experiments/quickstart/quickstart.sh [--out DIR] [--player scripted | local:MODEL | openrouter:MODEL]
+# usage: experiments/quickstart/quickstart.sh [--out DIR] [--player scripted | local:MODEL | openrouter:MODEL | nvidia:MODEL]
 #   --out DIR   where everything goes (default: a new folder under ${TMPDIR:-/tmp}); it must not exist yet
-#   --player    scripted (default); local:MODEL plays a tool-capable Ollama model; openrouter:MODEL plays a `:free` model with OPENROUTER_API_KEY
+#   --player    scripted (default); local:MODEL plays a tool-capable Ollama model; openrouter:MODEL plays a `:free` model with OPENROUTER_API_KEY; nvidia:MODEL plays NVIDIA NIM with NVIDIA_API_KEY
 # Needs: cargo build --release, make venv, git. The manifest it writes is explained in docs/experiment-howto.md.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/../.." && pwd); OUT="" PLAYER=scripted
@@ -16,7 +16,7 @@ done
 MODEL=${PLAYER#*:}
 case $PLAYER in
   scripted) TABLE="";;
-  local:?* | openrouter:?*) TABLE=$(printf '[player]\nconnector = "tool-loop"\nprovider = "%s"\nmodel = "%s"' "${PLAYER%%:*}" "$MODEL");;
+  local:?* | openrouter:?* | nvidia:?*) TABLE=$(printf '[player]\nconnector = "rig"\nprovider = "%s"\nmodel = "%s"' "${PLAYER%%:*}" "$MODEL");;
   *) usage;;
 esac
 BIN=${PLAYTRACE_BIN:-${RELAY_SRC_BIN:-$(command -v playtrace 2>/dev/null || echo "$HERE/../playtrace/target/release/playtrace")}}

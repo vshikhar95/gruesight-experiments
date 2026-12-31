@@ -645,19 +645,19 @@ fi
 if want 15; then
 withplayer() { "$PY" -I -c 'import sys;p=sys.argv[1];t=open(p).read();open(p,"w").write(t.replace("[guards]", sys.argv[2]+"[guards]", 1))' "$ST/experiment.toml" "$1"; }
 senv() { sed -n "s/^$2=//p" "$T/launch.$1.env"; }
-LOOPOR=$'[player]\nconnector = "tool-loop"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder:free"\n'
-LOCALP=$'[player]\nconnector = "tool-loop"\nprovider = "local"\nmodel = "llama3.2"\n'
+LOOPOR=$'[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "qwen/qwen3-coder:free"\n'
+LOCALP=$'[player]\nconnector = "rig"\nprovider = "local"\nmodel = "llama3.2"\n'
 CODEXP=$'[player]\nconnector = "codex-cli"\nmodel = "gpt-5"\nwall_secs = 90\n'
 # a fake env first on PATH logs every argv it is given (the relay's `env -i ... launcher` included) before running the real one
 mkdir -p "$T/fakebin"; printf '#!/bin/sh\necho "$0 $*" >> "%s/env.argv"\nexec /usr/bin/env "$@"\n' "$T" > "$T/fakebin/env"; chmod +x "$T/fakebin/env"
 ctl MODEL=qwen/qwen3-coder; mkone tl; withplayer "$LOOPOR"; mkdir -p "$T/own tmp"; TMPDIR="$T/own tmp" PATH="$T/fakebin:$PATH" OPENROUTER_API_KEY=not-a-real-key-for-test relay; RC=$?; snap
 [ -s "$T/env.argv" ] && [ -s "$T/child.argv" ] && ! grep -q not-a-real-key-for-test "$T/env.argv" "$T/child.argv" || fail "the key is in an argv (or the argv logs are empty)"
-[ "$RC" = 0 ] && [ "$(rf 0 status)" = ok ] || fail "tool-loop openrouter: rc=$RC $(rf 0)"
+[ "$RC" = 0 ] && [ "$(rf 0 status)" = ok ] || fail "rig openrouter: rc=$RC $(rf 0)"
 [ "$(senv 1 TMPDIR)" = "$T/own tmp" ] || fail "the caller's TMPDIR does not reach the launcher: $(senv 1 TMPDIR)"
-pyc "$T/rows.jsonl" "$T/launch.1.env" <<'EOF' || fail "tool-loop row checks"
+pyc "$T/rows.jsonl" "$T/launch.1.env" <<'EOF' || fail "rig row checks"
 import json, sys
 r = json.loads(open(sys.argv[1]).readline())
-assert (r["connector"], r["provider"], r["player_model"], r["cost_basis"], r["transport"]) == ("tool-loop", "openrouter", "qwen/qwen3-coder:free", "reported", "tool_loop"), r
+assert (r["connector"], r["provider"], r["player_model"], r["cost_basis"], r["transport"]) == ("rig", "openrouter", "qwen/qwen3-coder:free", "reported", "tool_loop"), r
 assert r["model"] == "qwen/qwen3-coder" and r["cost"] == 0.03 and r["status"] == "ok", "the echoed id has no :free, and the row says what the child reported"
 assert len(r["run_config_sha256"]) == 64 and r["step_deadline_secs"] == 300 and r["rebuild_secs"] == 600 and r["preset"] == "read", r
 env = dict(l.split("=", 1) for l in open(sys.argv[2]).read().splitlines())
@@ -686,7 +686,7 @@ ctl MODEL=gpt-5 COST=0; mkone cx; withplayer "$CODEXP"; relay; RC=$?; snap
 ctl MODEL= COST=0; mkone cn; withplayer "$CODEXP"; relay; RC=$?
 [ "$RC" = 3 ] && grep -q unknown_model "$T/out.log" || fail "no modelUsage, codex: rc=$RC"
 # a manifest the resolver refuses is refused before anything is forked (exit 2)
-ctl; mkone bp; withplayer $'[player]\nconnector = "tool-loop"\nprovider = "gemini"\nmodel = "g"\n'; relay; RC=$?
+ctl; mkone bp; withplayer $'[player]\nconnector = "rig"\nprovider = "gemini"\nmodel = "g"\n'; relay; RC=$?
 [ "$RC" = 2 ] && [ "$(nrows)" = 0 ] && ! ls -d "$RUNS"/*-bp-* > /dev/null 2>&1 || fail "a refused player table: rc=$RC"
 echo "test_relay: case 15 ok"
 fi
@@ -776,15 +776,15 @@ printf '%s' '[{"text": "I look first.", "calls": [["look", {}]]}, {"calls": [["s
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$T/model18.port" ] && break; sleep 0.5; done
 ctl; POSTGUARD=$GUARD5 mknote tr
 "$PY" -I -c 'import sys;p=sys.argv[1];t=open(p).read();open(p,"w").write(t.replace("[guards]", sys.argv[2]+"[guards]", 1))' "$ST/experiment.toml" \
-  "$(printf '[player]\nconnector = "tool-loop"\nprovider = "local"\nmodel = "scripted"\nbase_url = "http://127.0.0.1:%s/v1"\n' "$(cat "$T/model18.port")")
+  "$(printf '[player]\nconnector = "rig"\nprovider = "local"\nmodel = "scripted"\nbase_url = "http://127.0.0.1:%s/v1"\n' "$(cat "$T/model18.port")")
 "
 RELAY_CHILD= relay; RC=$?; snap; kill "$MODELPID"; wait "$MODELPID" 2> /dev/null
-[ "$RC" = 0 ] && [ "$(sj tr state)" = complete ] || fail "tool-loop reflection: rc=$RC $(cat "$T/out.log")"
-pyc "$T/rows.jsonl" "$PLAYTRACE_WORKSPACE/playtrace.db" <<'EOF' || fail "tool-loop reflection rows"
+[ "$RC" = 0 ] && [ "$(sj tr state)" = complete ] || fail "rig reflection: rc=$RC $(cat "$T/out.log")"
+pyc "$T/rows.jsonl" "$PLAYTRACE_WORKSPACE/playtrace.db" <<'EOF' || fail "rig reflection rows"
 import json, sqlite3, sys
 rows, c = [json.loads(l) for l in open(sys.argv[1])], sqlite3.connect(sys.argv[2])
 writers = [r for r in rows if r["role"] == "writer"]
-assert len(rows) == 5 and len(writers) == 2 and all((r["status"], r["connector"]) == ("ok", "tool-loop") for r in rows), rows
+assert len(rows) == 5 and len(writers) == 2 and all((r["status"], r["connector"]) == ("ok", "rig") for r in rows), rows
 assert all((r["note_ok"], r["note_failure"], r["note_model"], r["note_cost"]) == (True, "none", "scripted", 0) for r in writers) and writers[0]["notes_written"] == 1, writers
 for r in rows:
     said = [t for t, in c.execute("SELECT reply_text FROM model_turns WHERE run_id = ? AND role = 'note_writer' ORDER BY n", (r["run_id"],))]

@@ -1,4 +1,4 @@
-"""run-child.sh against a FAKE playtrace (writes a play/config.json segment, records its argv). Run: uv run pytest players/tool-loop"""
+"""run-child.sh against a FAKE playtrace (writes a play/config.json segment, records its argv). Run: uv run pytest players/rig"""
 import json
 import os
 import subprocess
@@ -25,7 +25,7 @@ def seg(stop="model_done", unknown=0, cost=0.01, reported="r/m", used="u/m"):
             "totals": {"requests": 7, "acts": 3, "input_tokens": 100, "output_tokens": 20, "cost_usd": cost, "cost_unknown_requests": unknown}}
 
 
-def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 12\n", allow_paid="", base_url=""):
+def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 12\n", allow_paid="", base_url="", api_key_env=""):
     run = tmp_path / "run"
     run.mkdir(exist_ok=True)
     (run / "config.toml").write_text("[store]\n" + budget)
@@ -33,7 +33,7 @@ def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 
     fake.write_text(FAKE)
     fake.chmod(0o755)
     env = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": "q/m:free", "PLAYTRACE_PROVIDER": provider,
-           "PLAYTRACE_MAX_COST_USD": "0.5", "PLAYTRACE_ALLOW_PAID": allow_paid, "PLAYTRACE_BASE_URL": base_url, "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else ""}
+           "PLAYTRACE_MAX_COST_USD": "0.5", "PLAYTRACE_ALLOW_PAID": allow_paid, "PLAYTRACE_BASE_URL": base_url, "PLAYTRACE_API_KEY_ENV": api_key_env, "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else ""}
     p = subprocess.run(["bash", str(HERE / "run-child.sh"), "25", "Play.", "--output-format", "json"], env=env, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     argv = json.loads((run / "argv.json").read_text())
@@ -80,10 +80,16 @@ def test_a_stale_segment_is_not_reported(tmp_path):
     assert out["subtype"] == "error_during_execution" and out["total_cost_usd"] is None
 
 
-def test_cost_unknown_openrouter_is_null_local_is_zero(tmp_path):
+def test_cost_unknown_openrouter_is_null_local_and_nvidia_are_zero(tmp_path):
     assert launch(tmp_path, s=seg(unknown=2, cost=0.0))[0]["total_cost_usd"] is None
     (tmp_path / "run" / "play" / "config.json").unlink()
     assert launch(tmp_path, provider="local", s=seg(unknown=2, cost=0.0))[0]["total_cost_usd"] == 0
+    (tmp_path / "run" / "play" / "config.json").unlink()
+    out, argv = launch(tmp_path, provider="nvidia", s=seg(unknown=2, cost=0.0))
+    assert out["total_cost_usd"] == 0 and "--max-cost-usd" not in argv["argv"]
+    (tmp_path / "run" / "play" / "config.json").unlink()
+    out, argv = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", s=seg(cost=0.02))
+    assert out["total_cost_usd"] == 0.02 and flag(argv, "--api-key-env") == "DEEPSEEK_API_KEY" and flag(argv, "--max-cost-usd") == "0.5"
 
 
 def test_model_never_falls_back_to_requested(tmp_path):
@@ -99,7 +105,7 @@ def test_no_budget_in_config_gives_a_large_max_acts(tmp_path):
 
 def launch_key(tmp_path, env_name="OPENROUTER_API_KEY", value="not-a-real-key", via_fd=True):
     run = tmp_path / "run"
-    run.mkdir(exist_ok=True)
+    run.mkdir(parents=True, exist_ok=True)
     (run / "config.toml").write_text("[store]\nstep_budget = 12\n")
     fake = tmp_path / "playtrace"
     fake.write_text(FAKE.replace('open(run + "/argv.json", "w")', 'open(run + "/env.json", "w").write(json.dumps(dict(os.environ)))\nopen(run + "/argv.json", "w")'))
@@ -122,10 +128,15 @@ def test_key_on_an_fd_reaches_play_by_env_never_argv(tmp_path):
     assert p.returncode == 0, p.stderr
     assert json.loads((run / "env.json").read_text())["OPENROUTER_API_KEY"] == "not-a-real-key"
     assert "not-a-real-key" not in (run / "argv.json").read_text() + p.stdout + p.stderr
+    p2, run2 = launch_key(tmp_path / "ds", env_name="DEEPSEEK_API_KEY", value="ds-secret")
+    assert p2.returncode == 0, p2.stderr
+    assert json.loads((run2 / "env.json").read_text())["DEEPSEEK_API_KEY"] == "ds-secret"
+    assert "--api-key-env" in json.loads((run2 / "argv.json").read_text())["argv"]
+    assert "ds-secret" not in (run2 / "argv.json").read_text() + p2.stdout + p2.stderr
 
 
 def test_empty_key_or_unknown_name_is_refused(tmp_path):
-    for kw in ({"value": ""}, {"env_name": "PATH"}):
+    for kw in ({"value": ""}, {"env_name": "PATH"}, {"env_name": "PLAYTRACE_BIN"}, {"env_name": "gsk_FAKE"}):
         p, run = launch_key(tmp_path, **kw)
         assert p.returncode == 2 and p.stdout == "" and not (run / "argv.json").exists(), kw
 

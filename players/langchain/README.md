@@ -10,11 +10,11 @@ In a manifest:
 ```toml
 [player]
 connector = "langchain"
-provider = "nvidia"          # NVIDIA_API_KEY; or "openrouter" (OPENROUTER_API_KEY), or "local" (Ollama; base_url names another server)
+provider = "nvidia"          # NVIDIA_API_KEY; or "openrouter" (OPENROUTER_API_KEY), "openai-chat" (OPENAI_API_KEY, or custom base_url + api_key_env for DeepSeek/Groq/LiteLLM), or "local" (Ollama; base_url names another server)
 model = "nvidia/nemotron-3.5-lightning-30b-a3b"
 ```
 
-By hand, on a run made with `playtrace new` or `fork`, `run-child.sh <max-turns> <prompt>` takes `PLAYTRACE_BIN`, `PLAYTRACE_RUN`, `PLAYTRACE_GAME`, `PLAYTRACE_ROLE=player`, `PLAYTRACE_MODEL`, `PLAYTRACE_PROVIDER`, `PLAYTRACE_MAX_COST_USD`, and optionally `PLAYTRACE_BASE_URL`, `PLAYTRACE_ALLOW_PAID=1`, `PLAYTRACE_NOTEBOOK` and `PLAYTRACE_MEMORY_WRITE`. It prints one result JSON in the shape the relay reads.
+By hand, on a run made with `playtrace new` or `fork`, `run-child.sh <max-turns> <prompt>` takes `PLAYTRACE_BIN`, `PLAYTRACE_RUN`, `PLAYTRACE_GAME`, `PLAYTRACE_ROLE=player`, `PLAYTRACE_MODEL`, `PLAYTRACE_PROVIDER`, `PLAYTRACE_MAX_COST_USD`, and optionally `PLAYTRACE_BASE_URL`, `PLAYTRACE_API_KEY_ENV`, `PLAYTRACE_MAX_TOKENS`, `PLAYTRACE_ALLOW_PAID=1`, `PLAYTRACE_NOTEBOOK` and `PLAYTRACE_MEMORY_WRITE`. It prints one result JSON in the shape the relay reads.
 
 After a run, a note method or probe can call the same launcher in two ways, and both record into the folder `PLAYTRACE_RECORD`:
 
@@ -35,7 +35,7 @@ The system prompt of `playtrace prompt --transport mcp`, then the server's own i
 - `history_steps = N` sends only the last N rounds. `why` and `told_placement` are not supported, and a manifest that sets them is refused.
 - A busy provider (408, 409, 429, 5xx, a lost connection, an error inside a reply) is tried again up to 9 times, waiting 2 seconds at first and at most 2 minutes. Tool calls are never retried.
 - The model reported is the one the provider names in its replies. If it names none, the relay stops with `unknown_model`.
-- Cost: OpenRouter's own figure (unknown when missing), and 0 for `local` and for NVIDIA's rate-limited trial service.
+- Cost: provider-reported JSON body `usage.cost` for `openrouter` and `openai-chat` (stopping with `cost_unknown` when missing under a cap), and 0 for `local` and NVIDIA's rate-limited trial service. `--max-tokens` caps tokens per invocation on every provider (stopping with `tokens_unknown` if usage is omitted).
 - LangSmith, LangChain's tracing service, is switched off.
 
 ## Files

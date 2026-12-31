@@ -262,7 +262,7 @@ def check(run, connector, steps=0, after_calls=None, home=None):
         take(who, names, allowed)
         return names
 
-    if connector in ("tool-loop", "langchain"):
+    if connector in ("rig", "tool-loop", "langchain"):
         files += ["play/log.jsonl", "play/transcript.jsonl"]
         names = read("player", GAME_TOOLS, tool_loop, run)
     elif connector == "codex-cli":
@@ -283,7 +283,7 @@ def check(run, connector, steps=0, after_calls=None, home=None):
     if names is not None and names.count("step") < steps:
         problems.append("player: the trace has %d step calls and the run has %d steps: it is not complete" % (names.count("step"), steps))
     for who in ("note", "probe"):
-        own = {"tool-loop": tool_loop, "langchain": tool_loop, "codex-cli": codex}.get(connector)
+        own = {"rig": tool_loop, "tool-loop": tool_loop, "langchain": tool_loop, "codex-cli": codex}.get(connector)
         f = ("cycle/%s" if own else "cycle/%s-otel.jsonl") % who
         if (after_calls or {}).get(who) or os.path.exists(os.path.join(run, f)):
             files.append(f)

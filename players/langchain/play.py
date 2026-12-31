@@ -10,11 +10,13 @@ import hashlib
 import importlib.metadata
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 import tomllib
 from pathlib import Path
+from urllib.parse import urlparse
 
 import openai
 from langchain.agents import create_agent
@@ -32,8 +34,20 @@ WRITER = "langchain/1"   # who wrote the log: the parser name of the stored turn
 PROVIDERS = {
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", {"usage": {"include": True}}, None),
     "nvidia": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", None, 0.0),   # its trial service: rate limits, no charge
+    "openai-chat": ("https://api.openai.com/v1", "OPENAI_API_KEY", None, None),
     "local": ("http://localhost:11434/v1", None, None, 0.0),
 }
+KEY_ENV_RE = re.compile(r"^[A-Z_][A-Z0-9_]{0,63}$")
+UNSAFE_KEY_ENVS = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "IFS", "ENV", "BASH_ENV"}
+
+
+def is_valid_key_env(name):
+    return bool(KEY_ENV_RE.fullmatch(name)) and name not in UNSAFE_KEY_ENVS and not name.startswith(("LD_", "DYLD_", "PYTHON", "PLAYTRACE_"))
+
+
+def is_openrouter_host(url):
+    host = (urlparse(url).hostname or "").rstrip(".").lower()
+    return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 # what the MCP server gets of our environment (players/codex/config.toml has the same list): never a key
 SERVER_ENV = ("HOME", "PATH", "PLAYTRACE_WORKSPACE", "PLAYTRACE_ROLE", "PLAYTRACE_RUN", "PLAYTRACE_GAME", "PLAYTRACE_NOTEBOOK", "PLAYTRACE_NOTES_MODE", "PLAYTRACE_EXPERIENCE_SINCE_FORK",
               "PLAYTRACE_MEMORY_WRITE", "PLAYTRACE_NOTE_SOURCE", "PLAYTRACE_ADAPTER_STDERR")
@@ -99,15 +113,17 @@ def last_rounds(messages, keep):
 class Referee(AgentMiddleware):
     """The limits, the order of the tool calls and the record of one session."""
 
-    def __init__(self, dir, model, max_turns, max_cost, unknown_cost, keep=None, playing=True, fresh=False, allow_paid=False):
+    def __init__(self, dir, model, max_turns, max_cost, unknown_cost, keep=None, playing=True, fresh=False, allow_paid=False, strict_cost=False, max_tokens=0):
         super().__init__()
         self.model, self.max_turns, self.max_cost, self.unknown_cost, self.keep = model, max_turns, max_cost, unknown_cost, keep
         self.allow_paid = allow_paid
+        self.strict_cost = strict_cost or allow_paid
+        self.max_tokens = max_tokens
         self.fresh = fresh   # an --ask: its record says so, because it is no part of the session (`load_session`)
         self.playing = playing   # false after the run: its tools then answer that it is closed, which ends nothing
         self.stop = self.open = self.envelope = None
         self.errors, self.attempts, self.models = 0, 0, {}
-        self.totals = {"requests": 0, "acts": 0, "tool_errors": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "cost_unknown_requests": 0}
+        self.totals = {"requests": 0, "acts": 0, "tool_errors": 0, "input_tokens": 0, "output_tokens": 0, "token_unknown_requests": 0, "cost_usd": 0.0, "cost_unknown_requests": 0}
         self.turn = asyncio.Condition()   # guards `done`: how many calls of the open reply have finished
         self.order, self.done = [], 0
         dir.mkdir(parents=True, exist_ok=True)
@@ -126,12 +142,16 @@ class Referee(AgentMiddleware):
     async def abefore_model(self, state, runtime):
         self.flush()
         if not self.stop:
-            if self.allow_paid and self.totals["cost_unknown_requests"] > 0:
+            if self.strict_cost and self.totals["cost_unknown_requests"] > 0:
                 self.stop = "cost_unknown"
             elif self.totals["requests"] >= self.max_turns:
                 self.stop = "max_turns"
             elif self.max_cost > 0 and self.totals["cost_usd"] > self.max_cost:
                 self.stop = "max_cost"
+            elif self.max_tokens > 0 and self.totals["token_unknown_requests"] > 0:
+                self.stop = "tokens_unknown"
+            elif self.max_tokens > 0 and self.totals["input_tokens"] + self.totals["output_tokens"] > self.max_tokens:
+                self.stop = "max_tokens"
         return {"jump_to": "end"} if self.stop else None
 
     async def awrap_model_call(self, request, handler):
@@ -149,6 +169,7 @@ class Referee(AgentMiddleware):
         t["requests"] += 1
         t["input_tokens"] += tokens[0] or 0
         t["output_tokens"] += tokens[1] or 0
+        t["token_unknown_requests"] += (tokens[0] is None or tokens[1] is None)
         t["cost_usd"] += cost or 0
         t["cost_unknown_requests"] += cost is None
         if answered:
@@ -259,9 +280,9 @@ def load_session(folders):
     return system, messages
 
 
-async def talk(a, ref, tools, system, messages, text):
+async def talk(a, ref, tools, system, messages, text, key_env):
     """Send `text` and let the agent work until it calls no more tools or the referee stops it. Returns the whole conversation."""
-    base, key_env, extra, _ = PROVIDERS[a.provider]
+    base, _, extra, _ = PROVIDERS[a.provider]
     model = Model(model=a.model, base_url=a.base_url or base, api_key=os.environ.get(key_env or "") or "none", timeout=MODEL_TIMEOUT_SECS, max_retries=0, extra_body=extra, use_responses_api=False)
     retry = ModelRetryMiddleware(max_retries=9, retry_on=worth_retrying, on_failure="error", initial_delay=a.retry_delay, max_delay=120)
     agent = create_agent(model, tools, system_prompt=system, middleware=[retry, ref])
@@ -269,8 +290,12 @@ async def talk(a, ref, tools, system, messages, text):
     # LangGraph's own step limit must never end a session: `max_turns` does
     out = await agent.ainvoke({"messages": [*messages, HumanMessage(text)]}, {"recursion_limit": 10 * a.max_turns + 100})
     ref.flush()
-    if not ref.stop and ref.allow_paid and ref.totals["cost_unknown_requests"] > 0:
+    if not ref.stop and ref.strict_cost and ref.totals["cost_unknown_requests"] > 0:
         ref.stop = "cost_unknown"
+    elif not ref.stop and ref.max_tokens > 0 and ref.totals["token_unknown_requests"] > 0:
+        ref.stop = "tokens_unknown"
+    elif not ref.stop and ref.max_tokens > 0 and ref.totals["input_tokens"] + ref.totals["output_tokens"] > ref.max_tokens:
+        ref.stop = "max_tokens"
     return out["messages"]
 
 
@@ -286,7 +311,7 @@ async def server(ref, info, *args):
         yield instructions, tools
 
 
-async def play(a, run, ref, info):
+async def play(a, run, ref, info, key_env):
     """Play until the run closes, a limit is hit or the model stops; returns why. `info` collects what config.json records about the session."""
     # the system prompt is the one renderer's; its notebook line follows the note tools the server offers for the same two variables
     reads = bool(os.environ.get("PLAYTRACE_NOTEBOOK"))
@@ -301,29 +326,29 @@ async def play(a, run, ref, info):
         system = prompt["system"] + "\n\n" + instructions
         info.update(template_id=prompt["template_id"], system_sha256=sha(system), user_sha256=prompt["user_sha256"], resumes=0)
         ref.say(role="system", text=system)
-        messages = await talk(a, ref, tools, system, [], a.prompt)
+        messages = await talk(a, ref, tools, system, [], a.prompt, key_env)
         # the model stopped calling tools: playtrace asks it to go on until the run is over, by the rule every player gets
         while not ref.stop and (text := playtrace("resume-prompt", str(run)).strip()):
             info["resumes"] += 1
-            messages = await talk(a, ref, tools, system, messages, text)
+            messages = await talk(a, ref, tools, system, messages, text, key_env)
     for f in set((run / "cycle").glob("surface*.json")) - before:
         playtrace("surface-fill", str(f), "--tool-names-seen", ",".join(info["tools"]), "--source", "the tools given to create_agent", "--client-json", json.dumps({"provider": a.provider, **info["versions"]}))
     return ref.stop or ("model_done" if ref.totals["acts"] else "no_tool_calls")
 
 
-async def resume(a, run, ref, info, folders):
+async def resume(a, run, ref, info, folders, key_env):
     """Continue the player's session with one more message, with the tools its role has now (after a run: the notes)."""
     if a.resume != session_id(run):
         raise SystemExit("play.py: %s is not this run's session" % a.resume)
     system, messages = load_session(folders)
     async with server(ref, info, "--client-model", a.model) as (_, tools):
-        await talk(a, ref, tools, system, messages, a.prompt)
+        await talk(a, ref, tools, system, messages, a.prompt, key_env)
     return ref.stop or "model_done"
 
 
-async def ask(a, ref):
+async def ask(a, ref, key_env):
     """A fresh question: no session, no tools, nothing but the prompt."""
-    return (await talk(a, ref, [], None, [], a.prompt))[-1].text
+    return (await talk(a, ref, [], None, [], a.prompt, key_env))[-1].text
 
 
 def main():
@@ -333,18 +358,26 @@ def main():
     p.add_argument("--provider", required=True, choices=PROVIDERS)
     p.add_argument("--model", required=True)
     p.add_argument("--base-url")
+    p.add_argument("--api-key-env")
     p.add_argument("--max-turns", type=int, required=True)
     p.add_argument("--max-cost-usd", type=float, required=True)
+    p.add_argument("--max-tokens", type=int, default=0)
     p.add_argument("--allow-paid", action="store_true")
     p.add_argument("--prompt", required=True)
     p.add_argument("--retry-delay", type=float, default=2.0, help="seconds before the first retry of a model call; it doubles up to two minutes")
     p.add_argument("--resume", metavar="SESSION", help="continue the session of the run's player with this prompt")
     p.add_argument("--ask", action="store_true", help="a fresh question with no tools and no run")
     a = p.parse_args()
-    # the money rules of `playtrace play`, before anything is sent
+    # the money and key rules of `playtrace play`, before anything is sent
+    if a.base_url and a.provider != "openrouter" and is_openrouter_host(a.base_url):
+        raise SystemExit("play.py: use --provider openrouter for openrouter.ai so OpenRouter's paid-model spend guard applies")
+    if a.base_url and a.provider in ("openai-chat", "nvidia") and not a.api_key_env:
+        raise SystemExit("play.py: --base-url with --provider %s requires --api-key-env VAR so the default key is not sent to another host" % a.provider)
+    if a.api_key_env is not None and not is_valid_key_env(a.api_key_env):
+        raise SystemExit("play.py: --api-key-env must be a safe uppercase env var name like DEEPSEEK_API_KEY (never a raw key)")
     if a.provider == "openrouter" and not a.model.endswith(":free") and not (a.allow_paid and a.max_cost_usd > 0):
         raise SystemExit("play.py: %s is not a `:free` model; a paid one needs --allow-paid and --max-cost-usd above 0" % a.model)
-    key = PROVIDERS[a.provider][1]
+    key = a.api_key_env if a.api_key_env is not None else PROVIDERS[a.provider][1]
     if key and not os.environ.get(key):
         raise SystemExit("play.py: %s is not set" % key)
     record = Path(os.environ["PLAYTRACE_RECORD"]).resolve() if a.resume or a.ask else None   # <run>/cycle/note or probe
@@ -353,14 +386,15 @@ def main():
     info, cfg, started = {"versions": versions()}, run_config(run), now()
     folders = earlier(run, record) if a.resume else []
     segments = {d: json.loads((d / "config.json").read_text())["segments"] if (d / "config.json").exists() else [] for d in {record, *folders}}
-    ref = Referee(record, a.model, a.max_turns, a.max_cost_usd, PROVIDERS[a.provider][3], keep=(cfg.get("store") or {}).get("history_steps"), playing=not (a.resume or a.ask), fresh=a.ask, allow_paid=a.allow_paid)
+    strict_cost = a.allow_paid or (a.max_cost_usd > 0 and a.provider == "openai-chat")
+    ref = Referee(record, a.model, a.max_turns, a.max_cost_usd, PROVIDERS[a.provider][3], keep=(cfg.get("store") or {}).get("history_steps"), playing=not (a.resume or a.ask), fresh=a.ask, allow_paid=a.allow_paid, strict_cost=strict_cost, max_tokens=a.max_tokens)
     answer = None
     try:
         if a.ask:
-            answer = asyncio.run(ask(a, ref))
+            answer = asyncio.run(ask(a, ref, key))
             stop = ref.stop or "model_done"
         else:
-            stop = asyncio.run(resume(a, run, ref, info, folders) if a.resume else play(a, run, ref, info))
+            stop = asyncio.run(resume(a, run, ref, info, folders, key) if a.resume else play(a, run, ref, info, key))
     except (Exception, SystemExit) as e:
         while isinstance(e, BaseExceptionGroup):   # the MCP client's task groups wrap what went wrong
             e = e.exceptions[0]
@@ -369,8 +403,8 @@ def main():
         print("play.py: " + stop, file=sys.stderr)
     t = ref.totals
     before = [s["totals"] for d in folders for s in segments[d] if not s.get("fresh")]   # a resumed session's total is cumulative, as Claude Code's is: note_method.py takes the step from the total before
-    segments[record].append({"writer": WRITER, "provider": a.provider, "base_url": a.base_url or PROVIDERS[a.provider][0], "model_requested": a.model, "models_reported": sorted(ref.models),
-                             "max_turns": a.max_turns, "max_cost_usd": a.max_cost_usd, "allow_paid": a.allow_paid, "history_steps": ref.keep, "started": started, "ended": now(), "stop_reason": stop,
+    segments[record].append({"writer": WRITER, "provider": a.provider, "base_url": a.base_url or PROVIDERS[a.provider][0], "api_key_env": key, "model_requested": a.model, "models_reported": sorted(ref.models),
+                             "max_turns": a.max_turns, "max_cost_usd": a.max_cost_usd, "max_tokens": a.max_tokens, "allow_paid": a.allow_paid, "history_steps": ref.keep, "started": started, "ended": now(), "stop_reason": stop,
                              "totals": t, **({"fresh": True} if a.ask else {}), **info})
     (record / "config.json").write_text(json.dumps({"segments": segments[record]}, indent=1) + "\n")
     failed = stop.startswith("error")

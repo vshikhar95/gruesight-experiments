@@ -239,7 +239,7 @@ session() {
   eval "$pout"
   local PLAYER_MODEL=$P_MODEL LAUNCH=${RELAY_CHILD:-$P_LAUNCHER}
   # the older Bash player (players/claude) can run any `playtrace` subcommand: it is a command prefix, not an isolated player, so no experiment runs it
-  case $(cd "$(dirname "$LAUNCH")" 2> /dev/null && pwd -P) in "$(cd "$HERE" && pwd -P)/players/claude") die "the launcher $LAUNCH is the Bash player (players/claude), which is not isolated: experiments play through players/claude-mcp, players/codex, players/langchain or players/tool-loop" 2;; esac
+  case $(cd "$(dirname "$LAUNCH")" 2> /dev/null && pwd -P) in "$(cd "$HERE" && pwd -P)/players/claude") die "the launcher $LAUNCH is the Bash player (players/claude), which is not isolated: experiments play through players/claude-mcp, players/codex, players/langchain or players/rig" 2;; esac
   local t0; t0=$(lib now)
   local RUN
   RUN=$(env -u CLAUDE_CODE_SESSION_ID "$BIN" fork "$ckrun" --at "$cktick" --game "$GAME" --out "$out" --config "$SCR/run.toml" --notebook "$nb" 2> "$SCR/fork.err" | sed -n 's/^run //p')
@@ -295,10 +295,10 @@ session() {
   { [ "$READ" = on ] || [ "$WRITE" = free ]; } && cenv+=(PLAYTRACE_NOTEBOOK="$nb")
   cenv+=(PLAYTRACE_MEMORY_WRITE="$([ "$WRITE" = free ] && echo free || echo off)")
   [ "$WINDOW" = fork ] && cenv+=(PLAYTRACE_EXPERIENCE_SINCE_FORK=1)
-  # the player's key (only an openrouter row has one): its NAME goes in the env, its VALUE on fd 7 from a builtin, so it is never in an argv, a file or a log
+  # the player's key (when the provider uses one): its NAME goes in the env, its VALUE on fd 7 from a builtin, so it is never in an argv, a file or a log
   local kv=""; [ -z "$P_KEYENV" ] || { cenv+=(PLAYTRACE_KEY_ENV="$P_KEYENV" PLAYTRACE_KEY_FD=7); kv=${!P_KEYENV:-}; }
   env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" TERM="${TERM:-xterm}" ${TMPDIR:+"TMPDIR=$TMPDIR"} PLAYTRACE_ADAPTER_STDERR="$SCR/adapter-stderr.log" PLAYTRACE_MODEL="$PLAYER_MODEL" \
-    PLAYTRACE_PROVIDER="$P_PROVIDER" PLAYTRACE_BASE_URL="$P_BASEURL" PLAYTRACE_MAX_COST_USD="$CEIL" PLAYTRACE_ALLOW_PAID="$P_ALLOWPAID" PLAYTRACE_WALL_SECS="$P_WALL" \
+    PLAYTRACE_PROVIDER="$P_PROVIDER" PLAYTRACE_BASE_URL="$P_BASEURL" PLAYTRACE_API_KEY_ENV="$P_KEYENV" PLAYTRACE_MAX_COST_USD="$CEIL" PLAYTRACE_ALLOW_PAID="$P_ALLOWPAID" PLAYTRACE_WALL_SECS="$P_WALL" \
     PLAYTRACE_WORKSPACE="$PLAYTRACE_WORKSPACE" PLAYTRACE_BIN="$BIN" PLAYTRACE_ROLE=player PLAYTRACE_RUN="$RUN" PLAYTRACE_GAME="$GAME" \
     ${cenv[@]+"${cenv[@]}"} ${ev[@]+"${ev[@]}"} "$LAUNCH" "$tcap" "$P" --output-format json \
     7< <(printf '%s' "$kv") < /dev/null > "$SJ" 2> "$RUN/cycle/claude.err"

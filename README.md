@@ -44,5 +44,5 @@ uv run python scripts/study_report.py "$PLAYTRACE_WORKSPACE/experiments/<game>/<
 - `scripts/study_report.py` — Standalone visual HTML comparison report generator.
 - `scripts/migrate_experiments_db.py` — Verified one-time migration from `playtrace.db` → `experiments.db`.
 - `scripts/mlflow_export.py` — Optional local MLflow exporter.
-- `players/` — Isolated launchers for Claude Code (`claude-mcp`), Codex (`codex`), LangChain (`langchain`), and `playtrace play` (`tool-loop`).
+- `players/` — Isolated launchers for Claude Code (`claude-mcp`), Codex (`codex`), LangChain (`langchain`), and `playtrace play` (`rig`).
 - `note-methods/`, `experiments/`, `reports/`, `lexicons/`, `otel/`, `docs/` — Study designs, artifacts, and reports.

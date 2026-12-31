@@ -62,16 +62,24 @@ GUARDS = {"session_ceiling_usd": (NUM, 1), "reflect_ceiling_usd": (NUM + (str,),
           "writer_ceiling_usd": (NUM, 0)}   # writer_ceiling_usd: cost limit of one lmgame writer call (default: the reflect ceiling)
 CK = {"id": (str, 1), "run": (str, 1), "tick": (int, 1)}
 # the player table ([player] and [arm.player]); `player_in` is the one resolver (docs/experiment-howto.md, "Who plays")
-PLAYER = {"connector": (str, 0), "model": (str, 0), "provider": (str, 0), "base_url": (str, 0), "allow_paid": (bool, 0), "wall_secs": (int, 0)}
+PLAYER = {"connector": (str, 0), "model": (str, 0), "provider": (str, 0), "base_url": (str, 0), "api_key_env": (str, 0), "allow_paid": (bool, 0), "wall_secs": (int, 0)}
 # calls: what the launcher can do after a run, for a note method or a probe: "resume" (continue the player's session) and "ask" (a fresh question, no tools)
 CONNECTORS = {"claude-cli": {"calls": ("ask", "resume"), "transport": "mcp", "launcher": "players/claude-mcp/run-child.sh", "provider": "anthropic", "cost_basis": "reported"},
               "codex-cli": {"calls": ("ask", "resume"), "transport": "mcp", "launcher": "players/codex/relay-child.sh", "provider": "openai", "cost_basis": "subscription"},
-              "tool-loop": {"calls": ("ask", "resume"), "transport": "tool_loop", "launcher": "players/tool-loop/run-child.sh"},
+              "rig": {"calls": ("ask", "resume"), "transport": "tool_loop", "launcher": "players/rig/run-child.sh"},
               "langchain": {"calls": ("ask", "resume"), "transport": "mcp", "launcher": "players/langchain/run-child.sh"}}
-# tool-loop providers v1: (key variable, cost basis). The others `playtrace play` knows report no cost (src/llm.rs), so no cap or ceiling could hold: a price table is a follow-up.
-TOOL_PROVIDERS = {"openrouter": ("OPENROUTER_API_KEY", "reported"), "local": (None, "local")}
-# the connectors that call a model provider themselves, and the providers each takes. NVIDIA's hosted models are a trial service: limited in rate, not charged ("trial": the cost of 0 is not a price)
-API_PROVIDERS = {"tool-loop": TOOL_PROVIDERS, "langchain": {**TOOL_PROVIDERS, "nvidia": ("NVIDIA_API_KEY", "trial")}}
+# API providers supported by both `rig` (`playtrace play`) and `langchain`: (default key variable, cost basis).
+# NVIDIA's hosted models are a trial service: limited in rate, not charged ("trial": the cost of 0 is not a price).
+# Direct providers (`gemini`, `anthropic`, `openai-responses`) report no cost, so no dollar ceiling could hold.
+COMMON_API_PROVIDERS = {
+    "openrouter": ("OPENROUTER_API_KEY", "reported"),
+    "nvidia": ("NVIDIA_API_KEY", "trial"),
+    "openai-chat": ("OPENAI_API_KEY", "reported"),
+    "local": (None, "local"),
+}
+API_PROVIDERS = {"rig": COMMON_API_PROVIDERS, "langchain": COMMON_API_PROVIDERS}
+KEY_ENV_RE = re.compile(r"^[A-Z_][A-Z0-9_]{0,63}$")
+UNSAFE_KEY_ENVS = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "IFS", "ENV", "BASH_ENV"}
 LOCAL_BASE_URL = "http://localhost:11434/v1"   # src/play.rs: the default of `local` (Ollama)
 ARM = {"id": (str, 1), "config": (str, 1), "readers": (int, 1), "chains": (int, 0), "writers_per_chain": (int, 0), "writer_config": (str, 0),
        "checkpoint": (str, 0), "notebooks_from": (str, 0),
@@ -155,7 +163,7 @@ def player_in(m, arm_id):
     model = p.get("model", m["guards"]["model"] if c == "claude-cli" else None)
     if not isinstance(model, str) or not model.strip():
         raise ExperimentError("%s: player model is required for connector %s" % (where, c))
-    for k in ("provider", "base_url", "allow_paid"):
+    for k in ("provider", "base_url", "api_key_env", "allow_paid"):
         if k in p and c not in API_PROVIDERS:
             raise ExperimentError("%s: player %s is for connectors %s only, not %s" % (where, k, " and ".join(API_PROVIDERS), c))
     if ("wall_secs" in p) != (c == "codex-cli") or p.get("wall_secs", 1) < 1:
@@ -166,12 +174,22 @@ def player_in(m, arm_id):
         if provider not in API_PROVIDERS[c]:
             raise ExperimentError("%s: %s needs a player provider, one of %s (the others report no cost, so no cap could hold), not %r" % (where, c, ", ".join(API_PROVIDERS[c]), provider))
         key_env, basis = API_PROVIDERS[c][provider]
+        if "api_key_env" in p:
+            k = p["api_key_env"]
+            if not KEY_ENV_RE.fullmatch(k) or k in UNSAFE_KEY_ENVS or k.startswith(("LD_", "DYLD_", "PYTHON", "PLAYTRACE_")):
+                raise ExperimentError("%s: player api_key_env must be a safe uppercase env var name like DEEPSEEK_API_KEY (never a raw key)" % where)
+            key_env = k
         if base_url is None and provider == "local":
             base_url = LOCAL_BASE_URL
         if base_url is not None:
             u = urlparse(base_url)
             if u.scheme not in ("http", "https") or not u.netloc:
                 raise ExperimentError("%s: player base_url must be an http(s) URL, not %r" % (where, base_url))
+            host = (u.hostname or "").rstrip(".").lower()
+            if provider != "openrouter" and (host == "openrouter.ai" or host.endswith(".openrouter.ai")):
+                raise ExperimentError("%s: use provider = \"openrouter\" for openrouter.ai so OpenRouter's paid-model spend guard applies" % where)
+            if provider in ("openai-chat", "nvidia") and "api_key_env" not in p:
+                raise ExperimentError("%s: player base_url with provider %s requires api_key_env so the default key is not sent to another host" % (where, provider))
         if "allow_paid" in p and provider != "openrouter":
             raise ExperimentError("%s: player allow_paid is for provider openrouter only" % where)
         if provider == "openrouter":   # the rules of `playtrace play` (src/play.rs run) and players/langchain/play.py, refused here before anything is spent
@@ -184,7 +202,7 @@ def player_in(m, arm_id):
     if c == "langchain":   # settings that only `playtrace play` carries out: refused, so that no run is recorded under a condition its player never had
         for k, plain in (("told_placement", "help"), ("why", False)):
             if arm.get(k, m.get(k, plain)) != plain:
-                raise ExperimentError("%s: %s = %s is for connector tool-loop only, not langchain" % (where, k, json.dumps(arm.get(k, m.get(k)))))
+                raise ExperimentError("%s: %s = %s is for connector rig only, not langchain" % (where, k, json.dumps(arm.get(k, m.get(k)))))
     return {"connector": c, "calls": CONNECTORS[c].get("calls", ()), "model": model, "provider": provider, "base_url": base_url, "allow_paid": bool(p.get("allow_paid")), "wall_secs": p.get("wall_secs"),
             "transport": CONNECTORS[c]["transport"], "launcher": CONNECTORS[c]["launcher"], "launcher_dir": os.path.dirname(CONNECTORS[c]["launcher"]), "cost_basis": basis, "key_env": key_env}
 
@@ -202,7 +220,7 @@ def check_players(m):
     for a in m["arm"]:
         transports.setdefault(player_in(m, a["id"])["transport"], []).append(a["id"])
     if len(transports) > 1:
-        raise ExperimentError("the arms mix transports %s: one experiment pins one transport (claude-cli, codex-cli and langchain use mcp, tool-loop uses tool_loop): run them as two experiments and compare them in MLflow"
+        raise ExperimentError("the arms mix transports %s: one experiment pins one transport (claude-cli, codex-cli and langchain use mcp, rig uses tool_loop): run them as two experiments and compare them in MLflow"
                               % "; ".join("%s: arms %s" % (t, ", ".join(ids)) for t, ids in sorted(transports.items())))
 
 

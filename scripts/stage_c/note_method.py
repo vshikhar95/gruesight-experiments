@@ -414,9 +414,9 @@ def _provider_env(player, bin, run_dir, kind, decl):
     record = {"PLAYTRACE_BIN": bin, "PLAYTRACE_RECORD": str(Path(run_dir) / "cycle" / kind)}
     if player["connector"] == "codex-cli":   # it has no cost limit: the wall time ends it
         return {**record, "PLAYTRACE_WALL_SECS": str(player["wall_secs"])}
-    if player["connector"] not in ("langchain", "tool-loop"):
+    if player["connector"] not in ("langchain", "rig"):
         return {}
-    return {**record, "PLAYTRACE_PROVIDER": player["provider"], "PLAYTRACE_BASE_URL": player["base_url"] or "", "PLAYTRACE_ALLOW_PAID": "1" if player["allow_paid"] else "",
+    return {**record, "PLAYTRACE_PROVIDER": player["provider"], "PLAYTRACE_BASE_URL": player["base_url"] or "", "PLAYTRACE_API_KEY_ENV": player["key_env"] or "", "PLAYTRACE_ALLOW_PAID": "1" if player["allow_paid"] else "",
             "PLAYTRACE_MAX_COST_USD": str(decl["ceiling_usd"])}
 
 

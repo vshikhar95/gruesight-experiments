@@ -22,7 +22,7 @@ PINNED_DIRS = (("code", "scripts/stage_c"), ("note-method", "note-methods"), ("p
 
 def pinned_dirs(exp):
     """(what, dir) of every directory the freeze pins for this experiment: PINNED_DIRS (players/claude-mcp always: writers use it, and old pin sets stay identical) plus the launcher folder of every other
-    connector an arm uses (players/codex, players/tool-loop, players/langchain)."""
+    connector an arm uses (players/codex, players/rig, players/langchain)."""
     import experiment   # the loader imports this module
     extra = sorted({experiment.player_of(exp, a["id"])["launcher_dir"] for a in exp.m["arm"]} - {d for _, d in PINNED_DIRS})
     return PINNED_DIRS + tuple(("player", d) for d in extra)
@@ -268,15 +268,19 @@ def _player_problems(exp, p):
                 if rc != 0 or not _arg(got, "-m", model):
                     out.append("the Codex launcher does not pass -m %s (exit %d)" % (model, rc))
                 rc, got = _probe(d, script, argv, env, None, ["1", "probe", "--output-format", "json"])
-            else:   # tool-loop and langchain take the same settings: one passes them to `playtrace play`, the other to play.py through its own interpreter
-                program = "play" if c == "tool-loop" else os.path.join(os.path.dirname(script), "play.py")
+            else:   # rig and langchain take the same settings: one passes them to `playtrace play`, the other to play.py through its own interpreter
+                program = "play" if c == "rig" else os.path.join(os.path.dirname(script), "play.py")
                 _fake(fake_bin, 'printf "%s\\n" "$@" > "$FAKE_ARGV"\n')
                 env = {"PLAYTRACE_BIN": fake_bin, "PLAYTRACE_RUN": os.path.join(d, "run"), "PLAYTRACE_PROVIDER": p["provider"], "PLAYTRACE_MAX_COST_USD": "0.5",
-                       "PLAYTRACE_BASE_URL": p["base_url"] or "", "PLAYTRACE_ALLOW_PAID": "1" if p["allow_paid"] else "", "PLAYTRACE_LANGCHAIN_PYTHON": fake_bin}
+                       "PLAYTRACE_BASE_URL": p["base_url"] or "", "PLAYTRACE_API_KEY_ENV": p["key_env"] or "", "PLAYTRACE_ALLOW_PAID": "1" if p["allow_paid"] else "", "PLAYTRACE_LANGCHAIN_PYTHON": fake_bin}
                 rc, got = _probe(d, script, argv, env, model, ["1", "probe", "--output-format", "json"])
-                if rc != 0 or not (_arg(got, program) and _arg(got, "--provider", p["provider"]) and _arg(got, "--model", model) and _arg(got, "--max-cost-usd", "0.5")
-                                   and _arg(got, "--allow-paid") == p["allow_paid"] and (not p["base_url"] or _arg(got, "--base-url", p["base_url"]))):
-                    out.append("the %s launcher does not call `play --provider %s --model %s --max-cost-usd ...` as the manifest says (exit %d)" % (c, p["provider"], model, rc))
+                want_cost = not (c == "rig" and p["provider"] == "nvidia")
+                if rc != 0 or not (_arg(got, program) and _arg(got, "--provider", p["provider"]) and _arg(got, "--model", model)
+                                   and (_arg(got, "--max-cost-usd", "0.5") if want_cost else not _arg(got, "--max-cost-usd"))
+                                   and _arg(got, "--allow-paid") == p["allow_paid"]
+                                   and (not p["base_url"] or _arg(got, "--base-url", p["base_url"]))
+                                   and (not p["key_env"] or _arg(got, "--api-key-env", p["key_env"]))):
+                    out.append("the %s launcher does not call `play --provider %s --model %s ...` as the manifest says (exit %d)" % (c, p["provider"], model, rc))
                 rc, got = _probe(d, script, argv, env, None, ["1", "probe", "--output-format", "json"])
             if rc == 0 or got is not None:
                 out.append("the launcher starts a player with no PLAYTRACE_MODEL: it must refuse")
@@ -308,21 +312,21 @@ def _nonempty(path):
 
 
 def _play_flags_problems(exp):
-    """`$BIN play --help` must list every flag the tool-loop launcher passes (the binary the relay will use)."""
-    flags = ["--provider", "--model", "--max-turns", "--max-acts", "--max-cost-usd", "--base-url", "--allow-paid", "--resume", "--ask", "--record"]
+    """`$BIN play --help` must list every flag the rig launcher passes (the binary the relay will use)."""
+    flags = ["--provider", "--model", "--max-turns", "--max-acts", "--max-cost-usd", "--base-url", "--api-key-env", "--allow-paid", "--resume", "--ask", "--record"]
     bin = exp_runstore.resolve_bin(exp)
     try:
         r = subprocess.run([bin, "play", "--help"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         return ["`%s play --help` did not run: %s" % (bin, e)]
-    return ["`%s play` has no flag %s (the tool-loop launcher passes it)" % (bin, f) for f in flags if f not in r.stdout]
+    return ["`%s play` has no flag %s (the rig launcher passes it)" % (bin, f) for f in flags if f not in r.stdout]
 
 
 def launch_problems(exp):
     """Why the manifest's players cannot run the way the relay will launch them (a list; empty = they can). Checked before anything is spent, for every manifest (an exploratory run costs money too):
     `guards.model` is a non-empty string (the writer default), and each distinct player (experiment.player_of: connector, model, provider ...) passes `_player_problems`: its launcher, run
     with a fake CLI first on its PATH, passes the model, and refuses to launch with no PLAYTRACE_MODEL; unless RELAY_CHILD replaces the launcher, the key variable or the Codex login must exist in
-    this environment and, for tool-loop, `play --help` must list the flags used. The declared note methods' models and ceilings against the guards are `note_method.guard_problems`."""
+    this environment and, for rig, `play --help` must list the flags used. The declared note methods' models and ceilings against the guards are `note_method.guard_problems`."""
     import experiment   # the loader imports this module
     model = exp.m["guards"].get("model")
     if not isinstance(model, str) or not model.strip():
@@ -333,7 +337,7 @@ def launch_problems(exp):
         if p not in seen:
             seen.append(p)
             out += _player_problems(exp, p)
-    if any(p["connector"] == "tool-loop" for p in seen) and not os.environ.get("RELAY_CHILD"):
+    if any(p["connector"] == "rig" for p in seen) and not os.environ.get("RELAY_CHILD"):
         out += _play_flags_problems(exp)
     return out
 
