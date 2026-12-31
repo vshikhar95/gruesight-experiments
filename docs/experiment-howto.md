@@ -113,7 +113,7 @@ An arm config may carry a disguise. Its `[lexicon]` path is relative to the arm 
 | `note_limit` | Longest note in characters (500; from 1 to 4000). |
 | `turn_cap` | Hidden limit on model turns (3 x the step budget). At least 1, and not below the step budget (a smaller cap would end every run at the cap). The relay gives it to the player's CLI as `--max-turns`; when the CLI stops there the relay closes the run `turn_cap`. |
 | `step_deadline_secs` | Wall seconds one step may keep the game busy before the daemon kills it and closes the run `adapter_failed` (300). Raise it for a slow game. At least 1. |
-| `continue_until_budget` | Whether a player that stops before its run is over is told to go on (true, for every connector: see "A goal, a loss and limits" in [the reference](reference.md)). `false` lets it stop. Not on the run row: the ledger and MLflow take it from the manifest. |
+| `continue_until_budget` | Whether a player that stops before its run is over is told to go on (true, for every connector: see "A goal, a loss and limits" in [the playtrace reference](https://github.com/vshikhar95/playtrace/blob/main/docs/reference.md#a-goal-a-loss-and-limits)). `false` lets it stop. Not on the run row: the ledger and MLflow take it from the manifest. |
 | `max_resumes` | This many such reminders in a row with no step between them (5), and the run closes `player_stuck`. At least 1. Same source as above. |
 | `told_placement` | `help`, `system` or `every_turn`: where `playtrace play` puts the told text (help). Refused for `langchain`. Same source as above. |
 | `why` | `true` adds an optional `why` string to the `step` tool; it is logged, never fed back (false). Refused for `langchain`. Same source as above. |
@@ -354,7 +354,7 @@ Set `exploratory = true`. Use it to try a plan, a player or a game before you co
 
 | Thing | Place |
 |---|---|
-| The database (run store and experiment records) | `<workspace>/playtrace.db` |
+| The databases (run store and experiment records) | `<workspace>/playtrace.db` (runs) and `<workspace>/experiments.db` (experiments, ledger, seals) |
 | Run locks | `<workspace>/locks/<run id>.lock` |
 | The relay's lock and log | `<exp>/relay.lock` (one relay per experiment), `<exp>/relay.log` (its stderr, appended) |
 | An experiment's folder | `<workspace>/experiments/<game>/<name>/` |
@@ -368,4 +368,4 @@ Set `exploratory = true`. Use it to try a plan, a player or a game before you co
 | A game's run | `<game>/runs/<name>/`: `run.id` (the database row's id), the projection files, and for a relay run `cycle/` (`prompt.txt`, `claude.json`, `claude.err`, `surface.json`, `daemon-*.log`, `close.log`, `export.log`, `replay.log`, `leak.json`, `ingest.log`, `trace-check.json`) and `private/` |
 | A planned run's directory name | `<checkpoint directory>-<name>-<arm>-<index, 3 digits>` |
 
-The database is the record; a run directory is a copy rebuilt from it ([reference.md](reference.md#workspace-and-run-store)).
+The database is the record; a run directory is a copy rebuilt from it ([playtrace reference](https://github.com/vshikhar95/playtrace/blob/main/docs/reference.md#workspace-and-run-store)).

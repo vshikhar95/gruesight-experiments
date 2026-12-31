@@ -1,17 +1,16 @@
 # Planner-guided controller practice
 
-This implements the first practice experiment in the [planner–executor brief](../../docs/planner-executor-research.md). One executor version is frozen at a time. A practice planner sees the executor's own failed transitions, proposes a parameter change, and cites the run and tick for every example it uses. Validation decides whether to promote it. The held-out comparisons use the same checkpoints, planner implementation and empty notebook for each version.
+This implements the first planner–executor practice experiment. One executor version is frozen at a time. A practice planner sees the executor's own failed transitions, proposes a parameter change, and cites the run and tick for every example it uses. Validation decides whether to promote it. The held-out comparisons use the same checkpoints, planner implementation and empty notebook for each version.
 
 Measured results and replay archive (not published)
 
 ## Run it
 
-From a clean checkout, with Rust, Python 3.11+ and Node 18+ installed, run the following. Pick a fresh output directory for each experiment. `target/` is already ignored by Git.
+From a clean checkout, with `playtrace` built, Python 3.11+ and Node 18+ installed, run the following. Pick a fresh output directory for each experiment.
 
 ```sh
-cargo build --release --locked
 python3 experiments/controller-practice/practice.py \
-  --playtrace target/release/playtrace --out target/practice-offline
+  --playtrace /path/to/playtrace --out /tmp/practice-offline
 ```
 
 The offline proposer learns a jump trigger from the observed distance to water immediately before falls. To have a pretrained planner propose the update and drive the final transfer attempt, use an installed Ollama model that supports structured JSON. Supply its exact local tag.

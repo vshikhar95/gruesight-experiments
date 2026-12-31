@@ -1,0 +1,95 @@
+# End-to-end verification of the experiment layer against a freshly built `playtrace` core binary.
+# No real game checkout, model login, or API key is needed: games are mocks and players are stubs.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON_PREFERENCE: only-managed   # needs SQLite >= 3.51.3; a runner's system Python may be older
+  RUSTUP_TOOLCHAIN: "1.97.1"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_RELEASE_OPT_LEVEL: "0"
+
+jobs:
+  experiments:
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
+      (github.event_name != 'push' || !github.event.repository.private)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout playtrace core
+        uses: actions/checkout@v7
+        with:
+          repository: vshikhar95/playtrace
+          ref: main
+          path: _playtrace
+          token: ${{ secrets.PLAYTRACE_READ_TOKEN || github.token }}
+      - name: Install Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: _playtrace
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-bin: "false"
+      - name: Build playtrace binary
+        run: cargo build --release --locked --manifest-path _playtrace/Cargo.toml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.5"
+      - run: make venv
+      - name: Check relative markdown links
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          root = pathlib.Path(".")
+          link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+          broken = []
+          for md in sorted(root.rglob("*.md")):
+              if any(p in md.parts for p in (".venv", ".venv-langchain", ".git", "_playtrace")):
+                  continue
+              for i, line in enumerate(md.read_text().splitlines(), 1):
+                  for m in link_re.finditer(line):
+                      url = m.group(1).split("#")[0].strip()
+                      if not url or "://" in url or url.startswith("mailto:"):
+                          continue
+                      if not (md.parent / url).resolve().exists():
+                          broken.append(f"{md}:{i}: {m.group(1)}")
+          if broken:
+              print("\n".join(broken), file=sys.stderr)
+              sys.exit(1)
+          print("all relative markdown links resolve")
+          PY
+      - name: Run Python test suite
+        env:
+          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+        run: make test-python
+      - name: Run LangChain player tests
+        env:
+          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+        run: make test-langchain
+      - name: Run relay end-to-end tests
+        env:
+          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+        run: make test-relay
+      - name: Run quickstart end-to-end
+        env:
+          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+        run: make test-quickstart
+      - name: Run MLflow exporter tests
+        env:
+          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+        run: make test-mlflow
