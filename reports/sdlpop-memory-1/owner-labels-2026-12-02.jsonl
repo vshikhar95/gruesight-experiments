@@ -1,0 +1,21 @@
+{"type": "meta", "format": 1, "study": "sdlpop-memory-1", "seed": 1, "sample_sha256": "1977f894ccbba876fa372bf99a4d89048bf6620ff8ea4cfa88786bcc8aeae4ee", "note_ids": ["0a726adf", "abda7265", "61147891", "23a59e4c", "fd80ebca", "28f286f5", "2aa547a5", "ba575d2f", "af21a055", "9e10beb7", "0c5df94c", "0a716b81", "748373a4", "2e49e386", "f558b497", "57394352", "c8c17cc0", "94189c0c", "4d2ff6d1", "2987ffae"], "saved_at": "2026-12-02T08:09:25+00:00"}
+{"type": "label", "note_id": "0a726adf", "kind": "level-route", "correctness": "unverifiable", "comment": "The evidence says that the player actually passed "}
+{"type": "label", "note_id": "abda7265", "kind": "general-mechanics", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "61147891", "kind": "caution-only", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "23a59e4c", "kind": "level-route", "correctness": "unverifiable", "comment": "[revised 2026-12-02: evidence line was relabelled from \"furthest place\" to \"last place\"; main claim not checkable]"}
+{"type": "label", "note_id": "fd80ebca", "kind": "general-mechanics", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "28f286f5", "kind": "caution-only", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "2aa547a5", "kind": "caution-only", "correctness": "unverifiable", "comment": "how is room 4 furthest place when the death was at room 10? is room 4 before room 10 or after?"}
+{"type": "label", "note_id": "ba575d2f", "kind": "level-route", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "af21a055", "kind": "level-route", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "9e10beb7", "kind": "caution-only", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "0c5df94c", "kind": "level-route", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "0a716b81", "kind": "level-route", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "748373a4", "kind": "general-mechanics", "correctness": "true", "comment": ""}
+{"type": "label", "note_id": "2e49e386", "kind": "level-route", "correctness": "true", "comment": ""}
+{"type": "label", "note_id": "f558b497", "kind": "level-route", "correctness": "unverifiable", "comment": "[revised 2026-12-02: evidence line was relabelled from \"furthest place\" to \"last place\"; main claim not checkable]"}
+{"type": "label", "note_id": "57394352", "kind": "level-route", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "c8c17cc0", "kind": "level-route", "correctness": "true", "comment": ""}
+{"type": "label", "note_id": "94189c0c", "kind": "level-route", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "4d2ff6d1", "kind": "caution-only", "correctness": "unverifiable", "comment": ""}
+{"type": "label", "note_id": "2987ffae", "kind": "caution-only", "correctness": "true", "comment": ""}

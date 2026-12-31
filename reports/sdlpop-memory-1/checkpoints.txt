@@ -1,0 +1,2 @@
+L2	/Users/owner/dev/personal/sdlpop/runs/20261128T135515Z-s0	tick 0
+L2-room4	/Users/owner/dev/personal/sdlpop/runs/20261128T135515Z-s0-sdlpop-pilot-2026-11-28-ck-L2-013-fork44	tick 44

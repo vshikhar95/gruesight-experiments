@@ -1,0 +1,24 @@
+The only buttons are left, right, up, down and shift; there is no button named attack, fight, sword or jump.
+The Prince has a sword at the start of level 2.
+Left or right: turns the Prince if he faces the other way, otherwise starts a run; he keeps running while it is held and stops when it is released.
+Next to a wall, left or right makes a single small step instead of a run.
+Up: jumps straight up, and grabs a ledge above if one is in reach; next to an open level door that is not the entry door, up goes through it.
+Up together with left or right: a jump forward (a longer jump if already running).
+Down: crouches; at a floor edge with no floor behind the Prince, down climbs down over the edge.
+Shift together with left or right: one careful step, which stops at the floor edge.
+Shift held while falling or jumping past a ledge: grabs the ledge. While hanging, up climbs up, and releasing shift drops.
+Shift while standing on or next to a potion or sword: crouches, then picks it up on the next press.
+With the sword drawn, shift strikes, up parries, the direction toward the opponent advances, the direction away retreats, down sheathes the sword.
+The Prince draws his sword by himself when an opponent in view is close; a parry only works while the opponent is mid-strike.
+Level 2 has 24 rooms; the Prince starts in room 5. Room numbers are the ones in the Screen edges line of each observation.
+Room links: room 5 left goes to room 4; room 4 left goes to room 6; room 6 left goes to room 1; room 1 up goes to room 22.
+Room links: room 22 left goes to room 11; room 11 left goes to room 18; room 18 left goes to room 7; room 7 left goes to room 13.
+Room links: room 13 left goes to room 15; room 15 left goes to room 16; room 16 left goes to room 19; room 19 left goes to room 21; room 21 up goes to room 23.
+Every link above also exists in reverse; for example room 4 right goes to room 5 and room 23 down goes to room 21.
+Room 4 also has a link down to room 10; room 10 has no other link (dead end).
+The door in room 5 is the entry door: it shuts behind the Prince and never reopens. It is not the exit.
+The exit door is in room 23. The only button that opens it is in room 9.
+Room 9 links: right goes to room 23, down goes to room 2. Room 2 links: up goes to room 9, right goes to room 21, so room 21 left goes to room 2.
+Gates: room 7 and room 18 each have a gate that starts shut; room 13 has a gate that starts open.
+Other buttons: room 11 opens the room 18 gate; room 18 has one that opens the room 7 and room 18 gates and one that shuts the room 7 gate; room 13 has one that shuts the room 13 gate.
+These links say only which room is next to which. Walls, shut gates and drops are not included, so any path found from them is a lower bound.

@@ -1,0 +1,15 @@
+# A family fixes the water columns. Opposite orientations of that family belong in one split.
+game = "../../sdk/js"
+goal = "lit"
+progress = "collected"
+budget_ticks = 40
+interval_ticks = 1
+prefix = "wait 1"
+baseline = { jump_lead = 0 }
+plugin = "crossing.py"
+proposer = "crossing.py"
+# Each role is a Python stdio-file plugin. The runner snapshots these source files before use.
+train = [{family = "water-6", seed = 0}, {family = "water-6", seed = 5}]
+validation = [{family = "water-7", seed = 1}, {family = "water-7", seed = 6}]
+test = [{family = "water-8", seed = 2}, {family = "water-9", seed = 3}]
+transfer = [{family = "water-10", seed = 4}]

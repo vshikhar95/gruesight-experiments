@@ -1,0 +1,16 @@
+{"type":"thread.started","thread_id":"session-1"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"turn 1"}}
+{"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"playtrace","tool":"look","arguments":{},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"playtrace","tool":"look","arguments":{},"result":{"content":[{"type":"text","text":"You stand at x=0. Coins ahead: 3.\n\n"}],"_meta":{"playtrace/envelope":{"closed":false,"error":null,"of":1,"ok":true,"ran":1,"tick_after":0,"tick_before":0,"tool":"look"}},"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"turn 2"}}
+{"type":"item.started","item":{"id":"item_3","type":"mcp_tool_call","server":"playtrace","tool":"step","arguments":{"action":"hold right 10"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"mcp_tool_call","server":"playtrace","tool":"step","arguments":{"action":"hold right 10"},"result":{"content":[{"type":"text","text":"tick 10\nYou stand at x=20. Coins ahead: 3.\n\n"}],"_meta":{"playtrace/envelope":{"closed":false,"end_reason":null,"error":null,"of":1,"ok":true,"ran":1,"seq":1,"tick_after":10,"tick_before":0,"tool":"step"}},"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.started","item":{"id":"item_4","type":"mcp_tool_call","server":"playtrace","tool":"step","arguments":{"action":"wait 5"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_4","type":"mcp_tool_call","server":"playtrace","tool":"step","arguments":{"action":"wait 5"},"result":{"content":[{"type":"text","text":"tick 15\nYou stand at x=20. Coins ahead: 3.\n\n"}],"_meta":{"playtrace/envelope":{"closed":false,"end_reason":null,"error":null,"of":1,"ok":true,"ran":1,"seq":2,"tick_after":15,"tick_before":10,"tool":"step"}},"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_5","type":"agent_message","text":"turn 3"}}
+{"type":"item.started","item":{"id":"item_6","type":"mcp_tool_call","server":"playtrace","tool":"step","arguments":{"action":"nonsense zz"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_6","type":"mcp_tool_call","server":"playtrace","tool":"step","arguments":{"action":"nonsense zz"},"result":{"content":[{"type":"text","text":"error[unknown_command]: unknown command \"nonsense\"; try `help`\nnothing ran; tick 15\nfix: run `help` for the commands"}],"_meta":{"playtrace/envelope":{"closed":false,"error":{"code":"unknown_command"},"of":1,"ok":false,"ran":0,"tick_after":15,"tick_before":15,"tool":"step"}},"structured_content":null},"error":null,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_7","type":"agent_message","text":"turn 4"}}
+{"type":"item.completed","item":{"id":"item_8","type":"agent_message","text":"done"}}
+{"type":"turn.completed","usage":{"input_tokens":510,"cached_input_tokens":50,"cache_write_input_tokens":0,"output_tokens":35,"reasoning_output_tokens":10}}

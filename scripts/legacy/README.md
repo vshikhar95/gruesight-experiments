@@ -1,0 +1,2 @@
+Two tools of finished experiments that published reports rely on, and the note judge's test: `note_judge.py` (the note-kind judge; `playtrace view --label` writes the labels it reads) and `recognition_code.py` (sorts the answers to "which game is this?").
+The relay does not call them. The Stage C cycle scripts, their drivers and metrics, and the Block A tables were here until 2026-12-29; git history has them.

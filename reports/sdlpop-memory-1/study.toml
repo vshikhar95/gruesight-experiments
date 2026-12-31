@@ -1,0 +1,78 @@
+# SDLPoP confirmatory memory study. Frozen by docs/sdlpop-memory-study-prereg.md (section 9 is the sketch of this file).
+# Frozen pre-registration: docs/sdlpop-memory-study-prereg.md at commit 0802520 (unchanged since).
+name = "sdlpop-memory-1"
+game = "../../../sdlpop"
+binary_pin = "a876f28da67dfb9c"      # sha256[:16] of target/release/playtrace built at 89f4626
+cap_usd = 10.0
+stop_at = 0.8                  # cost stop at $8
+seed_order = 20261205
+route = [[5, 0], [4, 0], [10, 0]]   # analysis only; columns unused in SDLPoP
+progress_stop_room = 10        # progress = rooms reached before room 10 (prereg section 2)
+
+[guards]
+session_ceiling_usd = 0.10
+reflect_ceiling_usd = 0.0044   # 3 x pilot median reflect cost
+writer_ceiling_usd = 0.0045    # 3 x pilot median lmgame writer cost
+model = "haiku"
+writer_model = "haiku"         # lmgame writer calls
+
+[[checkpoint]]
+id = "L2"
+run = "/Users/owner/dev/personal/sdlpop/runs/20261128T135515Z-s0"
+tick = 0
+
+[[checkpoint]]
+id = "L2-room4"                # transfer cell: first entry to room 4 of level 2 (a fork of pilot run ck-L2-013 at tick 44)
+run = "/Users/owner/dev/personal/sdlpop/runs/20261128T135515Z-s0-sdlpop-pilot-2026-11-28-ck-L2-013-fork44"
+tick = 44
+
+[[arm]]
+id = "none"
+config = "arms/none.toml"        # preset = "read", empty notebook
+checkpoint = "L2"
+readers = 24
+recognition = true
+
+[[arm]]
+id = "reflect"
+config = "arms/reflect-reader.toml"
+checkpoint = "L2"
+readers = 24
+chains = 6
+writers_per_chain = 2
+writer_config = "arms/learn.toml"
+recognition = true
+
+[[arm]]
+id = "lmgame"
+config = "arms/lmgame-reader.toml"
+checkpoint = "L2"
+readers = 24
+chains = 6
+writers_per_chain = 2
+writer_config = "arms/lmgame-writer.toml"
+recognition = true
+
+# transfer cell: 8 readers per arm at L2-room4, reading the same chain notebooks as the main arms
+[[arm]]
+id = "none-t"
+config = "arms/none.toml"
+checkpoint = "L2-room4"
+readers = 8
+recognition = true
+
+[[arm]]
+id = "reflect-t"
+config = "arms/reflect-reader.toml"
+checkpoint = "L2-room4"
+readers = 8
+notebooks_from = "reflect"
+recognition = true
+
+[[arm]]
+id = "lmgame-t"
+config = "arms/lmgame-reader.toml"
+checkpoint = "L2-room4"
+readers = 8
+notebooks_from = "lmgame"
+recognition = true

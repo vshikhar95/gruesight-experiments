@@ -1,0 +1,29 @@
+# Example lexicon for the SDLPoP adapter. Copy it under the game's runs
+# dir (a lexicon path is confined like the notebook) and pass `--lexicon FILE`.
+#
+# Deliberately small: it maps only the names that identify the game (Prince, princess, Jaffar, vizier, and
+# their sound-name tokens such as `meet_jaffar`, `princess_door`). Generic nouns (guard, potion, skeleton,
+# shadow, kid, sword, colours...) are ordinary words that do not give the game away, and `guard`/`potion` are
+# also event kinds, which v0 cannot rename (`wait-until` takes the kind as is), so mapping the prose but not
+# the kind would only make the two disagree. A Phase B `[kinds]` table with inverse parsing (spec 3.6) would
+# allow a fuller disguise. Every `to` is unique, and none is a command word, a button or an event kind.
+#
+# Map letters in the view grid are layout and unchanged.
+
+forbid = ["sdlpop", "prince of persia", "jaffar"]
+
+[[map]]
+from = "prince"
+to = "runner"
+
+[[map]]
+from = "princess"
+to = "lady"
+
+[[map]]
+from = "jaffar"
+to = "warden"
+
+[[map]]
+from = "vizier"
+to = "overseer"

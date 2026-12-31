@@ -1,0 +1,21 @@
+# The LangChain player's own environment, kept apart from the repository's (`make langchain` builds .venv-langchain from uv.lock).
+# play.py refuses to run with other versions than the ones below, so a run's player is what this pinned folder says.
+[project]
+name = "playtrace-langchain-player"
+version = "0.0.0"
+description = "Player that runs a model on LangChain's agent loop, with playtrace mcp as its only tools (not an installable package)"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "langchain==1.7.1",
+    "langchain-mcp-adapters==0.3.2",
+    "langchain-openai==1.8.11",
+    "langgraph==1.3.6",
+    "mcp==1.30.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false

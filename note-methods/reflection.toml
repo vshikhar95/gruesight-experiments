@@ -1,0 +1,6 @@
+id = "reflection"
+after_run = ["python3", "note-methods/reflection.py"]
+files = ["note-methods/reflection.txt"]
+tools = ["resume"]
+writes_notes = false
+ceiling_usd = 0.10

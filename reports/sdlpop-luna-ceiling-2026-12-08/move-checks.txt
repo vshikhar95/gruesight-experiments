@@ -1,0 +1,12 @@
+game_commit d0505705ef949a44c953f8b70e157b22d7ba8d1d; binary pin 8fe3b6527a07da38; playtrace eac623aae37dfb2247ee89f8a299c62c338e95a5
+ok leave_start_room_left: tick 41 hash 48269b1d87b3c238 (replay ok; joined and 2 separate calls match)
+ok pit_escape: tick 121 hash 917e9ef4861dc652 (replay ok; joined and 6 separate calls match)
+ok pit_escape_shift: tick 139 hash 43975d04f3780b93 (replay ok; joined and 8 separate calls match)
+ok running_jump_loose_floor: tick 52 hash 016992af0dc18a06 (replay ok; joined and 3 separate calls match)
+ok strike_guard: tick 79 hash 5e153c15719ebca9 (replay ok; joined and 4 separate calls match)
+ok kill_guard: tick 112 hash 1ef0678b2a6e5581 (replay ok; joined and 21 separate calls match)
+ok kill_guard_forgiving: tick 148 hash 902a56ab74056bd0 (replay ok; joined and 42 separate calls match)
+ok kill_guard_rhythm: tick 148 hash e4064c571b50226e (replay ok; joined and 16 separate calls match)
+ok reach_room_6: tick 160 hash 52f179cc3cc4d012 (replay ok; joined and 23 separate calls match)
+ok: 9/9 moves verified through the playtrace CLI
+exit 0

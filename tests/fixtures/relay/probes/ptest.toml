@@ -1,0 +1,6 @@
+# A test-only probe declaration (scripts/stage_c/test_relay.sh case 10 copies it into a scratch tree's probes/): it makes no model call, so its cost is 0, and it exists only to
+# exercise the relay's probe path end to end. No `probes/` file is committed for real use.
+id = "ptest"
+after_run = ["python3", "probes/ptest.py"]
+model = "haiku"
+ceiling_usd = 0.10

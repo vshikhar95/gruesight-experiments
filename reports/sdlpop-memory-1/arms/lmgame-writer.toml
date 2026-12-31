@@ -1,0 +1,12 @@
+# lmgame-reflect writer (spec 4.5): plain play, memory not shown, the harness writes one rolling note after the run.
+preset = "play"
+
+[memory]
+write = "reflect-writer"
+read = "off"
+
+[who]
+writer_model = "claude-haiku-5-5"
+
+[lexicon]
+file = "../../../../sdlpop/runs/lexicon-sdlpop.toml"

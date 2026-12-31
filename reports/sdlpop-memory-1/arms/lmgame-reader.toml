@@ -1,0 +1,6 @@
+# Reader (spec 6.3): preset read, disguised. The notebook is passed by the relay (--notebook): the reader's own copy of its chain's final
+# notebook, or an empty one for the none arm. The three reader configs have identical content, so prompts are identical across arms.
+preset = "read"
+
+[lexicon]
+file = "../../../../sdlpop/runs/lexicon-sdlpop.toml"

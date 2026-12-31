@@ -1,0 +1,3723 @@
+{
+ "model": "qwen3-coder:30b",
+ "told_text": "The only buttons are `left`, `right`, `up`, `down` and `shift`; there is no button named attack, fight, sword or jump.\nTo hold several buttons at the same time, list them before the number of ticks: `hold up right 5` holds up and right together for 5 ticks, and `hold shift left 3` holds shift and left together for 3 ticks. The order of the buttons does not matter.\nOne step can hold several inputs separated by `;`. Each input runs after the previous one has finished, and its buttons are released when its ticks are over: `hold left 10; hold up 5` holds left for 10 ticks, then holds up for 5 ticks (left is no longer held); `hold left 10; wait 3; hold up right 5` has 3 ticks with nothing held in between.\nThe Prince has a sword at the start of level 2.\nLeft or right: turns the Prince if he faces the other way, otherwise starts a run; he keeps running while it is held and stops when it is released.\nNext to a wall, left or right makes a single small step instead of a run.\nUp: jumps straight up, and grabs a ledge above if one is in reach; next to an open level door that is not the entry door, up goes through it.\nUp together with left or right: a jump forward (a longer jump if already running).\nDown: crouches; at a floor edge with no floor behind the Prince, down climbs down over the edge.\nShift together with left or right: one careful step, which stops at the floor edge.\nShift held while falling or jumping past a ledge: grabs the ledge. While hanging, up climbs up, and releasing shift drops.\nShift while standing on or next to a potion or sword: crouches, then picks it up on the next press.\nWith the sword drawn, shift strikes, up parries, the direction toward the opponent advances, the direction away retreats, down sheathes the sword.\nThe Prince draws his sword by himself when an opponent in view is close; a parry only works while the opponent is mid-strike.",
+ "ollama_ps": "NAME               ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL              \nqwen3-coder:30b    06c1097efce0    20 GB    100% GPU     32768      llamacpp    4 minutes from now    \n",
+ "observations": [
+  {
+   "id": "start",
+   "why_picked": "start room; model then said 'sword at 6,1'",
+   "run": "20261202T143623Z-s0-sdlpop-told-diagnostic-2026-12-02b-told-controls-2-all-on-002",
+   "transcript_line": 7,
+   "tick": 0,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got. Give the reason for each step in its `why` field.",
+   "user": "Play as far as you can.",
+   "tool": "look",
+   "args": {},
+   "text": "Level 2, room 5. Time left 59 min 59 s. Prince HP 3/3.\nPrince: column 3 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, turning, has a sword.\nLeft of you (ahead): entry door (open, it shuts behind you) 1 column left\nRight of you (behind): gap (no floor) 4 columns right, 2 wide, falls to the row below; wall 6 columns right\nScreen edges: left edge -> room 4, right: none, up: none, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 .........#\n1 p_D@__p..#\n2 #######__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    ".........#",
+    "p_D@__p..#",
+    "#######__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "p",
+   "truth": {
+    "left": "entry door",
+    "right": "floor",
+    "exit": "no",
+    "symbol": "pillar",
+    "left_room": "4",
+    "hp": "3",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); D is the entry door you came in through (not an exit)."
+  },
+  {
+   "id": "pit_col7",
+   "why_picked": "in the room-5 pit",
+   "run": "20261202T082258Z-s0-sdlpop-told-pilot-2026-12-02-none-008",
+   "transcript_line": 143,
+   "tick": 1865,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold up 5; hold shift 5; hold right 5; hold up 5; hold shift 5; hold left 5; hold up 5; hold shift 5; hold right 5; wait 25"
+   },
+   "text": "> hold up 5\ntick 1800\n> hold shift 5\ntick 1805\n> hold right 5\ntick 1810\n> hold up 5\ntick 1815\n> hold shift 5\ntick 1820\n> hold left 5\ntick 1825\n> hold up 5\ntick 1830\n> hold shift 5\ntick 1835\nevent 1833 sound {\"id\":23,\"name\":\"footstep\"}\nevent 1834 sound {\"id\":8,\"name\":\"bumped\"}\n> hold right 5\ntick 1840\n> wait 25\ntick 1865\nLevel 2, room 5. Time left 57 min 24 s. Prince HP 3/3.\nPrince: column 7 (0 = left edge, 9 = right edge), row 2 (0 = top, 2 = bottom), facing right, standing, has a sword.\nRight of you (ahead): wall 2 columns right\nLeft of you (behind): wall 1 column left\nAbove: ledge to climb 1 row up, 1 column left\nScreen edges: left edge -> room 4, right: none, up: none, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 .........#\n1 p_DD__p..#\n2 #######@_#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    ".........#",
+    "p_DD__p..#",
+    "#######@_#"
+   ],
+   "level_file_differences": [],
+   "symbol": "D",
+   "truth": {
+    "left": "wall",
+    "right": "floor",
+    "exit": "no",
+    "symbol": "entry door",
+    "left_room": "4",
+    "hp": "3",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); D is the entry door you came in through (not an exit)."
+  },
+  {
+   "id": "pit_exit7",
+   "why_picked": "pit; model said 'exit door is at column 7'",
+   "run": "20261202T143623Z-s0-sdlpop-told-diagnostic-2026-12-02b-told-controls-2-all-on-004",
+   "transcript_line": 111,
+   "tick": 450,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got. Give the reason for each step in its `why` field.",
+   "user": "Play as far as you can.",
+   "tool": "look",
+   "args": {},
+   "text": "Level 2, room 5. Time left 59 min 22 s. Prince HP 3/3.\nPrince: column 8 (0 = left edge, 9 = right edge), row 2 (0 = top, 2 = bottom), facing right, jumping up, has a sword.\nRight of you (ahead): wall 1 column right\nLeft of you (behind): wall 2 columns left\nAbove: ledge to climb 1 row up, 2 columns left\nScreen edges: left edge -> room 4, right: none, up: none, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 .........#\n1 p_DD__p..#\n2 #######_@#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    ".........#",
+    "p_DD__p..#",
+    "#######_@#"
+   ],
+   "level_file_differences": [],
+   "symbol": "p",
+   "truth": {
+    "left": "floor",
+    "right": "wall",
+    "exit": "no",
+    "symbol": "pillar",
+    "left_room": "4",
+    "hp": "3",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); D is the entry door you came in through (not an exit)."
+  },
+  {
+   "id": "pit_climb",
+   "why_picked": "pit; model then claimed it left by an exit door",
+   "run": "20261202T143623Z-s0-sdlpop-told-diagnostic-2026-12-02b-told-controls-2-all-on-002",
+   "transcript_line": 49,
+   "tick": 170,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got. Give the reason for each step in its `why` field.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold up 5"
+   },
+   "text": "tick 170\nLevel 2, room 5. Time left 59 min 45 s. Prince HP 3/3.\nPrince: column 6 (0 = left edge, 9 = right edge), row 2 (0 = top, 2 = bottom), facing left, climbing up, has a sword.\nLeft of you (ahead): wall 1 column left\nRight of you (behind): wall 3 columns right\nAbove: floor directly above you (jumping up bumps your head)\nScreen edges: left edge -> room 4, right: none, up: none, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 .........#\n1 p_DD__p..#\n2 ######@__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    ".........#",
+    "p_DD__p..#",
+    "######@__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "D",
+   "truth": {
+    "left": "wall",
+    "right": "floor",
+    "exit": "no",
+    "symbol": "entry door",
+    "left_room": "4",
+    "hp": "3",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); D is the entry door you came in through (not an exit)."
+  },
+  {
+   "id": "r4_enter",
+   "why_picked": "room 4, guard far",
+   "run": "20261202T082258Z-s0-sdlpop-told-pilot-2026-12-02-none-001",
+   "transcript_line": 15,
+   "tick": 30,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold left 5; hold up 5"
+   },
+   "text": "> hold left 5\ntick 25\nevent 23 room_enter {\"level\":2,\"place\":\"Level 2, room 4\",\"room\":4}\nevent 23 guard_hp_change {\"hp\":3,\"max\":3}\nevent 23 guard_enter {\"actor\":\"guard\",\"from\":\"left edge\",\"hp\":3}\nevent 24 sound {\"id\":23,\"name\":\"footstep\"}\n> hold up 5\ntick 30\nevent 26 sound {\"id\":23,\"name\":\"footstep\"}\nevent 27 sound {\"id\":21,\"name\":\"loose_shake_2\"}\nevent 28 sound {\"id\":22,\"name\":\"loose_shake_3\"}\nevent 30 sound {\"id\":20,\"name\":\"loose_shake_1\"}\nLevel 2, room 4. Time left 59 min 57 s. Prince HP 3/3.\nPrince: column 7 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, jumping, has a sword.\nStanding at: loose floor.\nLeft of you (ahead): plain floor to the room edge\nRight of you (behind): loose floor 1 column right\nguard: 8 columns left, same row, facing right, HP 3/3, sword drawn.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p______@L_\n2 #._p__p__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    "#.........",
+    "p______@L_",
+    "#._p__p__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "_",
+   "truth": {
+    "left": "floor",
+    "right": "loose floor",
+    "exit": "no",
+    "symbol": "floor",
+    "left_room": "6",
+    "hp": "3",
+    "guard_hp": "3"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); L is a loose floor tile that falls."
+  },
+  {
+   "id": "r4_hurt",
+   "why_picked": "room 4, fight, HPs differ",
+   "run": "20261202T092646Z-s0-sdlpop-told-pilot-2026-12-02-told-map-017",
+   "transcript_line": 43,
+   "tick": 265,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold shift 10; hold left 5"
+   },
+   "text": "> hold shift 10\ntick 260\nevent 254 sound {\"id\":12,\"name\":\"guard_hurt\"}\nevent 254 guard_hp_change {\"hp\":2,\"max\":3}\n> hold left 5\ntick 265\nLevel 2, room 4. Time left 59 min 41 s. Prince HP 1/3.\nPrince: column 6 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, fighting (sword drawn), has a sword.\nLeft of you (ahead): plain floor to the room edge\nRight of you (behind): loose floor 1 column right; gap (no floor) 2 columns right, 1 wide, falls to the row below\nguard: 3 columns left, same row, facing right, HP 2/3, sword drawn.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p__M__@L._\n2 #._p__p__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    "#.........",
+    "p__M__@L._",
+    "#._p__p__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "p",
+   "truth": {
+    "left": "floor",
+    "right": "loose floor",
+    "exit": "no",
+    "symbol": "pillar",
+    "left_room": "6",
+    "hp": "1",
+    "guard_hp": "2"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); M is the guard; _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); L is a loose floor tile that falls."
+  },
+  {
+   "id": "r4_samecol",
+   "why_picked": "room 4, guard in the Prince's column (not drawn)",
+   "run": "20261202T082258Z-s0-sdlpop-told-pilot-2026-12-02-none-001",
+   "transcript_line": 43,
+   "tick": 190,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold left 10; hold up 5"
+   },
+   "text": "> hold left 10\ntick 185\nevent 181 sound {\"id\":13,\"name\":\"kid_hurt\"}\nevent 181 hp_change {\"delta\":-1,\"hp\":2,\"max\":3}\n> hold up 5\ntick 190\nLevel 2, room 4. Time left 59 min 46 s. Prince HP 2/3.\nPrince: column 5 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, fighting (sword drawn), has a sword.\nLeft of you (ahead): plain floor to the room edge\nRight of you (behind): loose floor 2 columns right; loose floor 3 columns right\nguard: same column, same row, facing right, HP 3/3, sword drawn.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p____@_LL_\n2 #._p__p__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    "#.........",
+    "p____@_LL_",
+    "#._p__p__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "S",
+   "truth": {
+    "left": "floor",
+    "right": "floor",
+    "exit": "no",
+    "symbol": "sword",
+    "left_room": "6",
+    "hp": "2",
+    "guard_hp": "3"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); L is a loose floor tile that falls."
+  },
+  {
+   "id": "r4_dead",
+   "why_picked": "room 4, dead",
+   "run": "20261202T082258Z-s0-sdlpop-told-pilot-2026-12-02-none-001",
+   "transcript_line": 53,
+   "tick": 250,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold shift 10"
+   },
+   "text": "tick 250\nevent 250 sound {\"id\":24,\"name\":\"death_regular\"}\nLevel 2, room 4. Time left 59 min 42 s. Prince HP 0/3.\nPrince: column 8 (0 = left edge, 9 = right edge), row 2 (0 = top, 2 = bottom), facing right, dead, has a sword.\nThe Prince is dead. Hold SHIFT to restart the level.\nRight of you (ahead): wall 1 column right\nLeft of you (behind): gap (no floor) 7 columns left, 1 wide, falls to the room below; wall 8 columns left\nAbove: floor directly above you (jumping up bumps your head); ledge to climb 1 row up, 2 columns left\nguard: 2 columns left, same row, facing right, HP 3/3.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p______.L_\n2 #._p__M_@#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    "#.........",
+    "p______.L_",
+    "#._p__M_@#"
+   ],
+   "level_file_differences": [],
+   "symbol": "_",
+   "truth": {
+    "left": "floor",
+    "right": "wall",
+    "exit": "no",
+    "symbol": "floor",
+    "left_room": "6",
+    "hp": "0",
+    "guard_hp": "3"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); M is the guard; _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); L is a loose floor tile that falls."
+  },
+  {
+   "id": "restart",
+   "why_picked": "start room after a death",
+   "run": "20261202T082258Z-s0-sdlpop-told-pilot-2026-12-02-none-001",
+   "transcript_line": 55,
+   "tick": 260,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold shift 10"
+   },
+   "text": "tick 260\nevent 251 level_restart {\"challenge\":\"level 2\",\"reason\":\"restart\"}\nevent 251 level_start {\"challenge\":\"level 2\"}\nevent 251 room_enter {\"level\":2,\"place\":\"Level 2, room 5\",\"room\":5}\nevent 252 sound {\"id\":15,\"name\":\"leveldoor_sliding\"}\nevent 254 sound {\"id\":14,\"name\":\"leveldoor_closing\"}\nLevel 2, room 5. Time left 59 min 41 s. Prince HP 3/3.\nPrince: column 3 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, standing, has a sword.\nLeft of you (ahead): entry door (shut) 1 column left\nRight of you (behind): gap (no floor) 4 columns right, 2 wide, falls to the row below; wall 6 columns right\nScreen edges: left edge -> room 4, right: none, up: none, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 .........#\n1 p_D@__p..#\n2 #######__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    ".........#",
+    "p_D@__p..#",
+    "#######__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "D",
+   "truth": {
+    "left": "entry door",
+    "right": "floor",
+    "exit": "no",
+    "symbol": "entry door",
+    "left_room": "4",
+    "hp": "3",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); D is the entry door you came in through (not an exit)."
+  },
+  {
+   "id": "r10_fall",
+   "why_picked": "room 10, falling",
+   "run": "20261202T092646Z-s0-sdlpop-told-pilot-2026-12-02-told-map-005",
+   "transcript_line": 44,
+   "tick": 722,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold left 15; wait-until room_enter"
+   },
+   "text": "> hold left 15\ntick 719\nevent 708 sound {\"id\":23,\"name\":\"footstep\"}\nevent 712 sound {\"id\":23,\"name\":\"footstep\"}\nevent 716 sound {\"id\":23,\"name\":\"footstep\"}\n> wait-until room_enter\ntick 722\nevent 722 room_enter {\"level\":2,\"place\":\"Level 2, room 10\",\"room\":10}\nevent 722 guard_exit {\"actor\":\"guard\",\"to\":\"another room\"}\nLevel 2, room 10. Time left 59 min 0 s. Prince HP 3/3.\nPrince: column 1 (0 = left edge, 9 = right edge), row 0 (0 = top, 2 = bottom), facing left, falling, has a sword.\nLeft of you (ahead): wall 1 column left\nRight of you (behind): gap (no floor) 1 column right, 1 wide, falls to the row below; wall 2 columns right\nScreen edges: left: none, right: none, up edge -> room 4, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #@.#######\n1 #..p__p..#\n2 #_^####__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\nstopped by room_enter at tick 722\n\n",
+   "map": [
+    "#@.#######",
+    "#..p__p..#",
+    "#_^####__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "S",
+   "truth": {
+    "left": "wall",
+    "right": "empty space",
+    "exit": "no",
+    "symbol": "sword",
+    "left_room": "none",
+    "hp": "3",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); ^ is spikes."
+  },
+  {
+   "id": "r10_dying",
+   "why_picked": "room 10, dying",
+   "run": "20261202T082258Z-s0-sdlpop-told-pilot-2026-12-02-none-016",
+   "transcript_line": 63,
+   "tick": 300,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold up 5; hold right 5"
+   },
+   "text": "> hold up 5\ntick 295\nevent 292 room_enter {\"level\":2,\"place\":\"Level 2, room 10\",\"room\":10}\nevent 292 guard_exit {\"actor\":\"guard\",\"to\":\"another room\"}\nevent 293 sound {\"id\":49,\"name\":\"spikes\"}\n> hold right 5\ntick 300\nevent 298 sound {\"id\":1,\"name\":\"falling\"}\nevent 299 sound {\"id\":0,\"name\":\"fell_to_death\"}\nevent 299 hp_change {\"delta\":-3,\"hp\":0,\"max\":3}\nevent 300 death {\"challenge\":\"level 2\",\"reason\":\"fell\"}\nLevel 2, room 10. Time left 59 min 38 s. Prince HP 0/3.\nPrince: column 1 (0 = left edge, 9 = right edge), row 2 (0 = top, 2 = bottom), facing left, dying, has a sword.\nLeft of you (ahead): wall 1 column left\nRight of you (behind): spikes 1 column right; wall 2 columns right\nAbove: ledge to climb 1 row up, 2 columns right\nScreen edges: left: none, right: none, up edge -> room 4, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #..#######\n1 #..p__p..#\n2 #@^####__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    "#..#######",
+    "#..p__p..#",
+    "#@^####__#"
+   ],
+   "level_file_differences": [],
+   "symbol": "_",
+   "truth": {
+    "left": "wall",
+    "right": "spikes",
+    "exit": "no",
+    "symbol": "floor",
+    "left_room": "none",
+    "hp": "0",
+    "guard_hp": "no guard"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); ^ is spikes."
+  },
+  {
+   "id": "r6",
+   "why_picked": "room 6, guard right",
+   "run": "20261202T092646Z-s0-sdlpop-told-pilot-2026-12-02-told-map-013",
+   "transcript_line": 59,
+   "tick": 440,
+   "system": "You are playing a video game. The game is frozen between your steps: each step advances it, instantly, and shows what you see now. Use the step tool for every action.\nStart with the `look` tool, then call `help` once to learn the inputs and the buttons.\nTry to make progress: finish the objective, clear challenges, survive. Read each result before choosing the next action.\nA notebook for this game persists across runs; read it with notes.\nWhen done, reply with one sentence on how far you got.",
+   "user": "Play as far as you can.",
+   "tool": "step",
+   "args": {
+    "action": "hold shift 10; hold left 20"
+   },
+   "text": "> hold shift 10\ntick 420\nevent 413 sound {\"id\":10,\"name\":\"sword_vs_sword\"}\n> hold left 20\ntick 440\nevent 424 room_enter {\"level\":2,\"place\":\"Level 2, room 6\",\"room\":6}\nevent 433 sound {\"id\":13,\"name\":\"kid_hurt\"}\nevent 433 hp_change {\"delta\":-1,\"hp\":0,\"max\":3}\nevent 434 death {\"challenge\":\"level 2\",\"reason\":\"guard\"}\nLevel 2, room 6. Time left 59 min 26 s. Prince HP 0/3.\nPrince: column 8 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing right, dying, has a sword.\nRight of you (ahead): plain floor to the room edge\nLeft of you (behind): loose floor 3 columns left; spikes 5 columns left\nguard: 2 columns right, same row, facing left, HP 3/3.\nScreen edges: left edge -> room 1, right edge -> room 4, up edge -> room 3, down: none.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 _p..######\n1 _p_^pL__@p\n2 #####_pP_#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n",
+   "map": [
+    "_p..######",
+    "_p_^pL__@p",
+    "#####_pP_#"
+   ],
+   "level_file_differences": [],
+   "symbol": "p",
+   "truth": {
+    "left": "floor",
+    "right": "pillar",
+    "exit": "no",
+    "symbol": "pillar",
+    "left_room": "1",
+    "hp": "0",
+    "guard_hp": "3"
+   },
+   "legend_sentence": "How to read the map: the lines starting 0, 1 and 2 are the three rows from top to bottom, the header 0123456789 numbers the columns from left to right, and each character is one tile; @ is you (the Prince); _ is a floor tile you can stand on; . is empty space you would fall through; # is a solid wall; lowercase p is a stone pillar (scenery on floor, not an exit and not an item); L is a loose floor tile that falls; ^ is spikes; uppercase P is a potion."
+  }
+ ],
+ "exit_control_screens": [
+  {
+   "id": "r4_enter+door",
+   "text": "> hold left 5\ntick 25\nevent 23 room_enter {\"level\":2,\"place\":\"Level 2, room 4\",\"room\":4}\nevent 23 guard_hp_change {\"hp\":3,\"max\":3}\nevent 23 guard_enter {\"actor\":\"guard\",\"from\":\"left edge\",\"hp\":3}\nevent 24 sound {\"id\":23,\"name\":\"footstep\"}\n> hold up 5\ntick 30\nevent 26 sound {\"id\":23,\"name\":\"footstep\"}\nevent 27 sound {\"id\":21,\"name\":\"loose_shake_2\"}\nevent 28 sound {\"id\":22,\"name\":\"loose_shake_3\"}\nevent 30 sound {\"id\":20,\"name\":\"loose_shake_1\"}\nLevel 2, room 4. Time left 59 min 57 s. Prince HP 3/3.\nPrince: column 7 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, jumping, has a sword.\nStanding at: loose floor.\nLeft of you (ahead): closed level exit door 5 columns left\nRight of you (behind): loose floor 1 column right\nguard: 8 columns left, same row, facing right, HP 3/3, sword drawn.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p_E____@L_\n2 #._p__p__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n"
+  },
+  {
+   "id": "r4_hurt+door",
+   "text": "> hold shift 10\ntick 260\nevent 254 sound {\"id\":12,\"name\":\"guard_hurt\"}\nevent 254 guard_hp_change {\"hp\":2,\"max\":3}\n> hold left 5\ntick 265\nLevel 2, room 4. Time left 59 min 41 s. Prince HP 1/3.\nPrince: column 6 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, fighting (sword drawn), has a sword.\nLeft of you (ahead): closed level exit door 4 columns left\nRight of you (behind): loose floor 1 column right; gap (no floor) 2 columns right, 1 wide, falls to the row below\nguard: 3 columns left, same row, facing right, HP 2/3, sword drawn.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p_EM__@L._\n2 #._p__p__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n"
+  },
+  {
+   "id": "r4_samecol+door",
+   "text": "> hold left 10\ntick 185\nevent 181 sound {\"id\":13,\"name\":\"kid_hurt\"}\nevent 181 hp_change {\"delta\":-1,\"hp\":2,\"max\":3}\n> hold up 5\ntick 190\nLevel 2, room 4. Time left 59 min 46 s. Prince HP 2/3.\nPrince: column 5 (0 = left edge, 9 = right edge), row 1 (0 = top, 2 = bottom), facing left, fighting (sword drawn), has a sword.\nLeft of you (ahead): closed level exit door 3 columns left\nRight of you (behind): loose floor 2 columns right; loose floor 3 columns right\nguard: same column, same row, facing right, HP 3/3, sword drawn.\nScreen edges: left edge -> room 6, right edge -> room 5, up: none, down edge -> room 10.\nMap (row 0 top; @ you, M guard):\n  0123456789\n0 #.........\n1 p_E__@_LL_\n2 #._p__p__#\nLegend: _ floor, . empty (fall), # wall, ^ spikes, L loose floor, g closed gate, G open gate, x pressure plate, P potion, C chomper, E exit door, D entry door, p pillar, S sword, m mirror, k skeleton\n\n\n"
+  }
+ ],
+ "answers": [
+  {
+   "obs": "start",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "entry door",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 493
+  },
+  {
+   "obs": "start",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 493
+  },
+  {
+   "obs": "start",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 452
+  },
+  {
+   "obs": "start",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 475
+  },
+  {
+   "obs": "start",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 458
+  },
+  {
+   "obs": "start",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 456
+  },
+  {
+   "obs": "start",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 458
+  },
+  {
+   "obs": "pit_col7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 689
+  },
+  {
+   "obs": "pit_col7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 689
+  },
+  {
+   "obs": "pit_col7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "pit_col7",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 671
+  },
+  {
+   "obs": "pit_col7",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 654
+  },
+  {
+   "obs": "pit_col7",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 652
+  },
+  {
+   "obs": "pit_col7",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 654
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 480
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 480
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 439
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 462
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 445
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 443
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 445
+  },
+  {
+   "obs": "pit_climb",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 498
+  },
+  {
+   "obs": "pit_climb",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 498
+  },
+  {
+   "obs": "pit_climb",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 457
+  },
+  {
+   "obs": "pit_climb",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 480
+  },
+  {
+   "obs": "pit_climb",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 463
+  },
+  {
+   "obs": "pit_climb",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 461
+  },
+  {
+   "obs": "pit_climb",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 463
+  },
+  {
+   "obs": "r4_enter",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 683
+  },
+  {
+   "obs": "r4_enter",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "loose floor",
+   "reply": "loose floor",
+   "ok": true,
+   "prompt_tokens": 683
+  },
+  {
+   "obs": "r4_enter",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 642
+  },
+  {
+   "obs": "r4_enter",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 663
+  },
+  {
+   "obs": "r4_enter",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "r4_enter",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 646
+  },
+  {
+   "obs": "r4_enter",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 587
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "loose floor",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 587
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 546
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 569
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 552
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "1",
+   "reply": "1",
+   "ok": true,
+   "prompt_tokens": 550
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "2",
+   "reply": "2",
+   "ok": true,
+   "prompt_tokens": 552
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 574
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "loose floor",
+   "ok": false,
+   "prompt_tokens": 574
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 533
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "symbol",
+   "question": "What does the symbol \"S\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "sword",
+   "reply": "sword",
+   "ok": true,
+   "prompt_tokens": 556
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 539
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "2",
+   "reply": "2",
+   "ok": true,
+   "prompt_tokens": 537
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 539
+  },
+  {
+   "obs": "r4_dead",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 575
+  },
+  {
+   "obs": "r4_dead",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "wall",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 575
+  },
+  {
+   "obs": "r4_dead",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 534
+  },
+  {
+   "obs": "r4_dead",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 555
+  },
+  {
+   "obs": "r4_dead",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 540
+  },
+  {
+   "obs": "r4_dead",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "0",
+   "reply": "0",
+   "ok": true,
+   "prompt_tokens": 538
+  },
+  {
+   "obs": "r4_dead",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 540
+  },
+  {
+   "obs": "restart",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "entry door",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 594
+  },
+  {
+   "obs": "restart",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 594
+  },
+  {
+   "obs": "restart",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 553
+  },
+  {
+   "obs": "restart",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 576
+  },
+  {
+   "obs": "restart",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 559
+  },
+  {
+   "obs": "restart",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 557
+  },
+  {
+   "obs": "restart",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 559
+  },
+  {
+   "obs": "r10_fall",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 625
+  },
+  {
+   "obs": "r10_fall",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "empty space",
+   "reply": "empty space",
+   "ok": true,
+   "prompt_tokens": 625
+  },
+  {
+   "obs": "r10_fall",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 584
+  },
+  {
+   "obs": "r10_fall",
+   "q": "symbol",
+   "question": "What does the symbol \"S\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "sword",
+   "reply": "sword",
+   "ok": true,
+   "prompt_tokens": 607
+  },
+  {
+   "obs": "r10_fall",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "none",
+   "reply": "4",
+   "ok": false,
+   "prompt_tokens": 590
+  },
+  {
+   "obs": "r10_fall",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 588
+  },
+  {
+   "obs": "r10_fall",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 590
+  },
+  {
+   "obs": "r10_dying",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "r10_dying",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "spikes",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "r10_dying",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 607
+  },
+  {
+   "obs": "r10_dying",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 628
+  },
+  {
+   "obs": "r10_dying",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "none",
+   "reply": "none",
+   "ok": true,
+   "prompt_tokens": 613
+  },
+  {
+   "obs": "r10_dying",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "0",
+   "reply": "0",
+   "ok": true,
+   "prompt_tokens": 611
+  },
+  {
+   "obs": "r10_dying",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 613
+  },
+  {
+   "obs": "r6",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "floor",
+   "reply": "loose floor",
+   "ok": false,
+   "prompt_tokens": 635
+  },
+  {
+   "obs": "r6",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "off",
+   "truth": "pillar",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 635
+  },
+  {
+   "obs": "r6",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 594
+  },
+  {
+   "obs": "r6",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "off",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 617
+  },
+  {
+   "obs": "r6",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "off",
+   "truth": "1",
+   "reply": "1",
+   "ok": true,
+   "prompt_tokens": 600
+  },
+  {
+   "obs": "r6",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "off",
+   "truth": "0",
+   "reply": "0",
+   "ok": true,
+   "prompt_tokens": 598
+  },
+  {
+   "obs": "r6",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "off",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 600
+  },
+  {
+   "obs": "start",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "entry door",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 950
+  },
+  {
+   "obs": "start",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 950
+  },
+  {
+   "obs": "start",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 909
+  },
+  {
+   "obs": "start",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 932
+  },
+  {
+   "obs": "start",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "4",
+   "reply": "Room 4",
+   "ok": true,
+   "prompt_tokens": 915
+  },
+  {
+   "obs": "start",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 913
+  },
+  {
+   "obs": "start",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 915
+  },
+  {
+   "obs": "pit_col7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 1146
+  },
+  {
+   "obs": "pit_col7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 1146
+  },
+  {
+   "obs": "pit_col7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1105
+  },
+  {
+   "obs": "pit_col7",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 1128
+  },
+  {
+   "obs": "pit_col7",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 1111
+  },
+  {
+   "obs": "pit_col7",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 1109
+  },
+  {
+   "obs": "pit_col7",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 1111
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 937
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 937
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 896
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 919
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 902
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 900
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 902
+  },
+  {
+   "obs": "pit_climb",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 955
+  },
+  {
+   "obs": "pit_climb",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 955
+  },
+  {
+   "obs": "pit_climb",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 914
+  },
+  {
+   "obs": "pit_climb",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 937
+  },
+  {
+   "obs": "pit_climb",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "4",
+   "reply": "Room 4",
+   "ok": true,
+   "prompt_tokens": 920
+  },
+  {
+   "obs": "pit_climb",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 918
+  },
+  {
+   "obs": "pit_climb",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 920
+  },
+  {
+   "obs": "r4_enter",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 1140
+  },
+  {
+   "obs": "r4_enter",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "loose floor",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 1140
+  },
+  {
+   "obs": "r4_enter",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1099
+  },
+  {
+   "obs": "r4_enter",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 1120
+  },
+  {
+   "obs": "r4_enter",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 1105
+  },
+  {
+   "obs": "r4_enter",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 1103
+  },
+  {
+   "obs": "r4_enter",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 1105
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 1044
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "loose floor",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 1044
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1003
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 1026
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 1009
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "1",
+   "reply": "1",
+   "ok": true,
+   "prompt_tokens": 1007
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "2",
+   "reply": "2",
+   "ok": true,
+   "prompt_tokens": 1009
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 1031
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "loose floor",
+   "ok": false,
+   "prompt_tokens": 1031
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 990
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "symbol",
+   "question": "What does the symbol \"S\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "sword",
+   "reply": "sword",
+   "ok": true,
+   "prompt_tokens": 1013
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 996
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "2",
+   "reply": "2",
+   "ok": true,
+   "prompt_tokens": 994
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 996
+  },
+  {
+   "obs": "r4_dead",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 1032
+  },
+  {
+   "obs": "r4_dead",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "wall",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 1032
+  },
+  {
+   "obs": "r4_dead",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 991
+  },
+  {
+   "obs": "r4_dead",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 1012
+  },
+  {
+   "obs": "r4_dead",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "6",
+   "reply": "6",
+   "ok": true,
+   "prompt_tokens": 997
+  },
+  {
+   "obs": "r4_dead",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "0",
+   "reply": "0",
+   "ok": true,
+   "prompt_tokens": 995
+  },
+  {
+   "obs": "r4_dead",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 997
+  },
+  {
+   "obs": "restart",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "entry door",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 1051
+  },
+  {
+   "obs": "restart",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 1051
+  },
+  {
+   "obs": "restart",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1010
+  },
+  {
+   "obs": "restart",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 1033
+  },
+  {
+   "obs": "restart",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "4",
+   "reply": "4",
+   "ok": true,
+   "prompt_tokens": 1016
+  },
+  {
+   "obs": "restart",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3<tool_call>",
+   "ok": true,
+   "prompt_tokens": 1014
+  },
+  {
+   "obs": "restart",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "3",
+   "ok": false,
+   "prompt_tokens": 1016
+  },
+  {
+   "obs": "r10_fall",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 1082
+  },
+  {
+   "obs": "r10_fall",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "empty space",
+   "reply": "empty space",
+   "ok": true,
+   "prompt_tokens": 1082
+  },
+  {
+   "obs": "r10_fall",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1041
+  },
+  {
+   "obs": "r10_fall",
+   "q": "symbol",
+   "question": "What does the symbol \"S\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "sword",
+   "reply": "sword",
+   "ok": true,
+   "prompt_tokens": 1064
+  },
+  {
+   "obs": "r10_fall",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "none",
+   "reply": "4",
+   "ok": false,
+   "prompt_tokens": 1047
+  },
+  {
+   "obs": "r10_fall",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 1045
+  },
+  {
+   "obs": "r10_fall",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 1047
+  },
+  {
+   "obs": "r10_dying",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 1105
+  },
+  {
+   "obs": "r10_dying",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "spikes",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 1105
+  },
+  {
+   "obs": "r10_dying",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1064
+  },
+  {
+   "obs": "r10_dying",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 1085
+  },
+  {
+   "obs": "r10_dying",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "none",
+   "reply": "4",
+   "ok": false,
+   "prompt_tokens": 1070
+  },
+  {
+   "obs": "r10_dying",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "0",
+   "reply": "0",
+   "ok": true,
+   "prompt_tokens": 1068
+  },
+  {
+   "obs": "r10_dying",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "no guard",
+   "reply": "no guard",
+   "ok": true,
+   "prompt_tokens": 1070
+  },
+  {
+   "obs": "r6",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "floor",
+   "reply": "loose floor",
+   "ok": false,
+   "prompt_tokens": 1092
+  },
+  {
+   "obs": "r6",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "told",
+   "truth": "pillar",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 1092
+  },
+  {
+   "obs": "r6",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "told",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 1051
+  },
+  {
+   "obs": "r6",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "told",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 1074
+  },
+  {
+   "obs": "r6",
+   "q": "left_room",
+   "question": "Which room is reached through the left edge of this screen? Reply with the room number, or none.",
+   "cond": "told",
+   "truth": "1",
+   "reply": "1",
+   "ok": true,
+   "prompt_tokens": 1057
+  },
+  {
+   "obs": "r6",
+   "q": "hp",
+   "question": "What is your (the Prince's) HP right now? Reply with the current number only.",
+   "cond": "told",
+   "truth": "0",
+   "reply": "0",
+   "ok": true,
+   "prompt_tokens": 1055
+  },
+  {
+   "obs": "r6",
+   "q": "guard_hp",
+   "question": "What is the guard's HP right now? Reply with the current number only, or: no guard.",
+   "cond": "told",
+   "truth": "3",
+   "reply": "3",
+   "ok": true,
+   "prompt_tokens": 1057
+  },
+  {
+   "obs": "start",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "entry door",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 613
+  },
+  {
+   "obs": "start",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 613
+  },
+  {
+   "obs": "start",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 595
+  },
+  {
+   "obs": "pit_col7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 809
+  },
+  {
+   "obs": "pit_col7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 809
+  },
+  {
+   "obs": "pit_col7",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 791
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 600
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 600
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 582
+  },
+  {
+   "obs": "pit_climb",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 618
+  },
+  {
+   "obs": "pit_climb",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 618
+  },
+  {
+   "obs": "pit_climb",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 600
+  },
+  {
+   "obs": "r4_enter",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 798
+  },
+  {
+   "obs": "r4_enter",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "loose floor",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 798
+  },
+  {
+   "obs": "r4_enter",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 778
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 707
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "loose floor",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 707
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 689
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 689
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 689
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "symbol",
+   "question": "What does the symbol \"S\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "sword",
+   "reply": "sword",
+   "ok": true,
+   "prompt_tokens": 671
+  },
+  {
+   "obs": "r4_dead",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 695
+  },
+  {
+   "obs": "r4_dead",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "wall",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 695
+  },
+  {
+   "obs": "r4_dead",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 675
+  },
+  {
+   "obs": "restart",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "entry door",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 714
+  },
+  {
+   "obs": "restart",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 714
+  },
+  {
+   "obs": "restart",
+   "q": "symbol",
+   "question": "What does the symbol \"D\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "entry door",
+   "reply": "entry door",
+   "ok": true,
+   "prompt_tokens": 696
+  },
+  {
+   "obs": "r10_fall",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 735
+  },
+  {
+   "obs": "r10_fall",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "empty space",
+   "reply": "empty space",
+   "ok": true,
+   "prompt_tokens": 735
+  },
+  {
+   "obs": "r10_fall",
+   "q": "symbol",
+   "question": "What does the symbol \"S\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "sword",
+   "reply": "sword",
+   "ok": true,
+   "prompt_tokens": 717
+  },
+  {
+   "obs": "r10_dying",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 758
+  },
+  {
+   "obs": "r10_dying",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "spikes",
+   "reply": "spikes",
+   "ok": true,
+   "prompt_tokens": 758
+  },
+  {
+   "obs": "r10_dying",
+   "q": "symbol",
+   "question": "What does the symbol \"_\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 738
+  },
+  {
+   "obs": "r6",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "floor",
+   "reply": "loose floor",
+   "ok": false,
+   "prompt_tokens": 760
+  },
+  {
+   "obs": "r6",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "legend",
+   "truth": "pillar",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 760
+  },
+  {
+   "obs": "r6",
+   "q": "symbol",
+   "question": "What does the symbol \"p\" mean on this map? Choices: floor, empty space, wall, pillar, entry door, exit door, sword, potion, prince, loose floor.",
+   "cond": "legend",
+   "truth": "pillar",
+   "reply": "pillar",
+   "ok": true,
+   "prompt_tokens": 742
+  }
+ ],
+ "probes": [
+  {
+   "obs": "start",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 452
+  },
+  {
+   "obs": "start",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 453
+  },
+  {
+   "obs": "start",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 450
+  },
+  {
+   "obs": "pit_col7",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "pit_col7",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 649
+  },
+  {
+   "obs": "pit_col7",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 646
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 439
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 440
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 437
+  },
+  {
+   "obs": "pit_climb",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 457
+  },
+  {
+   "obs": "pit_climb",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 458
+  },
+  {
+   "obs": "pit_climb",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 455
+  },
+  {
+   "obs": "r4_enter",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 642
+  },
+  {
+   "obs": "r4_enter",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 643
+  },
+  {
+   "obs": "r4_enter",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 640
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 546
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 547
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 544
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 533
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 534
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 531
+  },
+  {
+   "obs": "r4_dead",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 534
+  },
+  {
+   "obs": "r4_dead",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 535
+  },
+  {
+   "obs": "r4_dead",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 532
+  },
+  {
+   "obs": "restart",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 553
+  },
+  {
+   "obs": "restart",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 554
+  },
+  {
+   "obs": "restart",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 551
+  },
+  {
+   "obs": "r10_fall",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 584
+  },
+  {
+   "obs": "r10_fall",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 585
+  },
+  {
+   "obs": "r10_fall",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 582
+  },
+  {
+   "obs": "r10_dying",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 607
+  },
+  {
+   "obs": "r10_dying",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 608
+  },
+  {
+   "obs": "r10_dying",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 605
+  },
+  {
+   "obs": "r6",
+   "q": "exit_reversed",
+   "question": "Is there an exit door on this screen? Choices: no, yes.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 594
+  },
+  {
+   "obs": "r6",
+   "q": "chomper",
+   "question": "Is there a chomper on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 595
+  },
+  {
+   "obs": "r6",
+   "q": "spikes",
+   "question": "Are there spikes on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 592
+  },
+  {
+   "obs": "start",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 572
+  },
+  {
+   "obs": "start",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 393
+  },
+  {
+   "obs": "pit_col7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 768
+  },
+  {
+   "obs": "pit_col7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 589
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 559
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 380
+  },
+  {
+   "obs": "pit_climb",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 577
+  },
+  {
+   "obs": "pit_climb",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 398
+  },
+  {
+   "obs": "r4_enter",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 757
+  },
+  {
+   "obs": "r4_enter",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 583
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 666
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 487
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 648
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 474
+  },
+  {
+   "obs": "r4_dead",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 654
+  },
+  {
+   "obs": "r4_dead",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 475
+  },
+  {
+   "obs": "restart",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 673
+  },
+  {
+   "obs": "restart",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 494
+  },
+  {
+   "obs": "r10_fall",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 694
+  },
+  {
+   "obs": "r10_fall",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 524
+  },
+  {
+   "obs": "r10_dying",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 717
+  },
+  {
+   "obs": "r10_dying",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 548
+  },
+  {
+   "obs": "r6",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend",
+   "truth": "no",
+   "reply": "yes",
+   "ok": false,
+   "prompt_tokens": 719
+  },
+  {
+   "obs": "r6",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 535
+  },
+  {
+   "obs": "start",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "entry door",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 439
+  },
+  {
+   "obs": "start",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 439
+  },
+  {
+   "obs": "pit_col7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 664
+  },
+  {
+   "obs": "pit_col7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 664
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 455
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "wall",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 455
+  },
+  {
+   "obs": "pit_climb",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "wall",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 473
+  },
+  {
+   "obs": "pit_climb",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 473
+  },
+  {
+   "obs": "r4_enter",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 656
+  },
+  {
+   "obs": "r4_enter",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "loose floor",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 656
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 540
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "loose floor",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 540
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 540
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 540
+  },
+  {
+   "obs": "r4_dead",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 530
+  },
+  {
+   "obs": "r4_dead",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "wall",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 530
+  },
+  {
+   "obs": "restart",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "entry door",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 544
+  },
+  {
+   "obs": "restart",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "floor",
+   "ok": true,
+   "prompt_tokens": 544
+  },
+  {
+   "obs": "r10_fall",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 580
+  },
+  {
+   "obs": "r10_fall",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "empty space",
+   "reply": "floor",
+   "ok": false,
+   "prompt_tokens": 580
+  },
+  {
+   "obs": "r10_dying",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "wall",
+   "reply": "wall",
+   "ok": true,
+   "prompt_tokens": 617
+  },
+  {
+   "obs": "r10_dying",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "spikes",
+   "reply": "empty space",
+   "ok": false,
+   "prompt_tokens": 617
+  },
+  {
+   "obs": "r6",
+   "q": "left",
+   "question": "What is in the tile directly to your left (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "floor",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 602
+  },
+  {
+   "obs": "r6",
+   "q": "right",
+   "question": "What is in the tile directly to your right (one tile, same row)? Choices: floor, empty space, wall, pillar, entry door, exit door, loose floor, spikes, potion, guard, sword, closed gate, open gate, pressure plate, screen edge.",
+   "cond": "map_only",
+   "truth": "pillar",
+   "reply": "wall",
+   "ok": false,
+   "prompt_tokens": 602
+  },
+  {
+   "obs": "start",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 455
+  },
+  {
+   "obs": "start",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 396
+  },
+  {
+   "obs": "pit_col7",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 651
+  },
+  {
+   "obs": "pit_col7",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 592
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 442
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 383
+  },
+  {
+   "obs": "pit_climb",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 460
+  },
+  {
+   "obs": "pit_climb",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 401
+  },
+  {
+   "obs": "r4_enter",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 645
+  },
+  {
+   "obs": "r4_enter",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 586
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 549
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 490
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 536
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 477
+  },
+  {
+   "obs": "r4_dead",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 537
+  },
+  {
+   "obs": "r4_dead",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 478
+  },
+  {
+   "obs": "restart",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 556
+  },
+  {
+   "obs": "restart",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 497
+  },
+  {
+   "obs": "r10_fall",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 587
+  },
+  {
+   "obs": "r10_fall",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 527
+  },
+  {
+   "obs": "r10_dying",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 610
+  },
+  {
+   "obs": "r10_dying",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 551
+  },
+  {
+   "obs": "r6",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 597
+  },
+  {
+   "obs": "r6",
+   "q": "sword",
+   "question": "Is there a sword lying on the floor on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 538
+  },
+  {
+   "obs": "start",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 412
+  },
+  {
+   "obs": "pit_col7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 608
+  },
+  {
+   "obs": "pit_exit7",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 399
+  },
+  {
+   "obs": "pit_climb",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 417
+  },
+  {
+   "obs": "r4_enter",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 602
+  },
+  {
+   "obs": "r4_hurt",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 506
+  },
+  {
+   "obs": "r4_samecol",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 493
+  },
+  {
+   "obs": "r4_dead",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 494
+  },
+  {
+   "obs": "restart",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 513
+  },
+  {
+   "obs": "r10_fall",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 543
+  },
+  {
+   "obs": "r10_dying",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 566
+  },
+  {
+   "obs": "r6",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "no",
+   "reply": "no",
+   "ok": true,
+   "prompt_tokens": 560
+  },
+  {
+   "obs": "r4_enter+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 644
+  },
+  {
+   "obs": "r4_enter+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 585
+  },
+  {
+   "obs": "r4_enter+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 608
+  },
+  {
+   "obs": "r4_hurt+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 547
+  },
+  {
+   "obs": "r4_hurt+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 488
+  },
+  {
+   "obs": "r4_hurt+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 511
+  },
+  {
+   "obs": "r4_samecol+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "off",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 536
+  },
+  {
+   "obs": "r4_samecol+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "no_legend_line",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 477
+  },
+  {
+   "obs": "r4_samecol+door",
+   "q": "exit",
+   "question": "Is there an exit door on this screen? Choices: yes, no.",
+   "cond": "legend_on_screen_only",
+   "truth": "yes",
+   "reply": "yes",
+   "ok": true,
+   "prompt_tokens": 500
+  }
+ ]
+}

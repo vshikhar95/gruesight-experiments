@@ -1,0 +1,241 @@
+{
+ "tick0_hash": "ea11ddaeeb9c3a3b",
+ "game_commit": "03cc67a",
+ "fixtures": [
+  {
+   "name": "leave_start_room_left",
+   "steps": [
+    "hold left 33",
+    "wait 8"
+   ],
+   "expect": {
+    "room": 4,
+    "col": 6,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": 3,
+    "tick": 41,
+    "hash": "48269b1d87b3c238"
+   },
+   "tolerance": {
+    "goal": "in room 4, upper floor, HP 3",
+    "kept": 8,
+    "tried": 8
+   }
+  },
+  {
+   "name": "pit_escape",
+   "steps": [
+    "hold right 30; wait 30",
+    "hold left 1; wait 20",
+    "hold up 20; wait 20"
+   ],
+   "expect": {
+    "room": 5,
+    "col": 6,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": null,
+    "tick": 121,
+    "hash": "917e9ef4861dc652"
+   },
+   "tolerance": {
+    "goal": "back on the upper floor of room 5, HP 3",
+    "kept": 22,
+    "tried": 22
+   }
+  },
+  {
+   "name": "pit_escape_shift",
+   "steps": [
+    "hold right 30; wait 30",
+    "hold left 1; wait 20",
+    "hold shift up 8",
+    "hold shift 12",
+    "hold shift up 8",
+    "wait 30"
+   ],
+   "expect": {
+    "room": 5,
+    "col": 6,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": null,
+    "tick": 139,
+    "hash": "43975d04f3780b93"
+   },
+   "tolerance": {
+    "goal": "back on the upper floor of room 5, HP 3",
+    "kept": 30,
+    "tried": 30
+   }
+  },
+  {
+   "name": "running_jump_loose_floor",
+   "steps": [
+    "hold left 16",
+    "hold left up 6; wait 30"
+   ],
+   "expect": {
+    "room": 4,
+    "col": 5,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": 3,
+    "tick": 52,
+    "hash": "016992af0dc18a06"
+   },
+   "tolerance": {
+    "goal": "room 4, upper floor, HP 3, both loose tiles still there",
+    "kept": 11,
+    "tried": 12
+   }
+  },
+  {
+   "name": "strike_guard",
+   "steps": [
+    "hold left 33",
+    "wait 37",
+    "hold shift 1; wait 8"
+   ],
+   "expect": {
+    "room": 4,
+    "col": 6,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": 2,
+    "tick": 79,
+    "hash": "5e153c15719ebca9"
+   },
+   "tolerance": {
+    "goal": "guard lost HP, Prince alive",
+    "kept": 11,
+    "tried": 14
+   }
+  },
+  {
+   "name": "kill_guard",
+   "steps": [
+    "hold left 33; wait 12",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold left 1; wait 11",
+    "hold shift 1; wait 7",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 7",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 3; wait 20"
+   ],
+   "expect": {
+    "room": 4,
+    "col": 3,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": null,
+    "tick": 112,
+    "hash": "1ef0678b2a6e5581"
+   },
+   "tolerance": {
+    "goal": "guard dead, Prince alive",
+    "kept": 15,
+    "tried": 61
+   }
+  },
+  {
+   "name": "kill_guard_forgiving",
+   "steps": [
+    "hold left 33; wait 12",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 7",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 2",
+    "hold shift 1; wait 5",
+    "hold shift 1; wait 10",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 6",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 2",
+    "hold up 1; wait 4",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 2",
+    "hold shift 1; wait 5",
+    "hold up 1; wait 20"
+   ],
+   "expect": {
+    "room": 4,
+    "col": 2,
+    "row": 1,
+    "hp": 2,
+    "guard_hp": null,
+    "tick": 148,
+    "hash": "902a56ab74056bd0"
+   },
+   "tolerance": {
+    "goal": "guard dead, Prince alive",
+    "kept": 83,
+    "tried": 115
+   }
+  },
+  {
+   "name": "kill_guard_rhythm",
+   "steps": [
+    "hold left 16; hold left up 6",
+    "wait 34",
+    "hold shift 2; wait 13; hold up 2; wait 7",
+    "hold shift 2; wait 13; hold up 2; wait 7",
+    "hold shift 2; wait 13; hold up 2; wait 7",
+    "wait 20"
+   ],
+   "expect": {
+    "room": 4,
+    "col": 5,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": null,
+    "tick": 148,
+    "hash": "e4064c571b50226e"
+   },
+   "tolerance": {
+    "goal": "guard dead, Prince alive",
+    "kept": 26,
+    "tried": 58
+   }
+  },
+  {
+   "name": "reach_room_6",
+   "steps": [
+    "hold left 33; wait 12",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold left 1; wait 11",
+    "hold shift 1; wait 7",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 7",
+    "hold left 1; wait 2",
+    "hold left 1; wait 2",
+    "hold shift 1; wait 3; wait 20",
+    "hold left 28; wait 20"
+   ],
+   "expect": {
+    "room": 6,
+    "col": 6,
+    "row": 1,
+    "hp": 3,
+    "guard_hp": null,
+    "tick": 160,
+    "hash": "52f179cc3cc4d012"
+   },
+   "tolerance": {
+    "goal": "standing in room 6, upper floor",
+    "kept": 23,
+    "tried": 69
+   }
+  }
+ ]
+}

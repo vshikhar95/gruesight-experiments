@@ -1,0 +1,16 @@
+particle-ai/particle-1:free: 50 positions answered in all three views
+| question | n | text | screenshot | both |
+|---|---|---|---|---|
+| blocked | 50 | 96% | 62% | 98% |
+| enemy | 50 | 100% | 100% | 100% |
+| enemy_side | 25 | 100% | 84% | 100% |
+| enemy_steps | 25 | 100% | 80% | 100% |
+| health | 50 | 100% | 56% | 100% |
+| route | 48 | 94% | 77% | 96% |
+| all, mean per position | 50 | 98.2% | 75.9% | 98.8% |
+| replies without usable JSON (scored wrong) | | 0 | 0 | 0 |
+| tokens in / out, mean | | 1121 / 3670 | 1525 / 6087 | 2174 / 4118 |
+text minus screenshot: +22.2 points, 95% interval +17.0 to +27.7
+  pass mark (interval above -10): PASS
+both minus text: +0.7 points, 95% interval +0.0 to +1.7
+both minus screenshot: +22.9 points, 95% interval +17.7 to +28.4

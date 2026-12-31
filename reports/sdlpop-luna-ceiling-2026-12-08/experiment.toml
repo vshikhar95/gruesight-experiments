@@ -1,0 +1,44 @@
+# SDLPoP level 2, Codex gpt-6-luna, told guide vs none, 50 steps (hidden), resumed until the budget. Exploratory pilot, not a powered study.
+# Adapter d050570 (2026-12-08 text fixes), a clone of the fork; tick-0 hash ea11ddaeeb9c3a3b. Playtrace eac623a.
+name = "sdlpop-luna-ceiling-2026-12-08"
+game = "../../../../../../playtrace-games/d050570/sdlpop"
+binary_pin = "8fe3b6527a07da38"
+cap_usd = 1.0
+stop_at = 0.8
+seed_order = 20261208
+step_budget = 50
+continue_until_budget = true
+max_resumes = 20
+exploratory = true
+exclude = ["leak", "zero_act", "ended_early"]   # a run that ends before the budget is flagged, not blocking
+
+[player]
+connector = "codex-cli"
+model = "gpt-6-luna"
+wall_secs = 2400   # all turns of a run together
+
+[guards]
+session_ceiling_usd = 0.25   # unused for Codex (cost recorded as 0, subscription)
+model = "haiku"
+
+[[checkpoint]]
+id = "L2"
+run = "../../../../../../playtrace-games/d050570/sdlpop/runs/20261208T070219Z-s0"
+tick = 0
+
+[[checkpoint]]
+id = "L2told"
+run = "../../../../../../playtrace-games/d050570/sdlpop/runs/20261208T070220Z-s0"
+tick = 0
+
+[[arm]]
+id = "none"
+config = "arms/none.toml"
+checkpoint = "L2"
+readers = 6
+
+[[arm]]
+id = "told"
+config = "arms/told.toml"
+checkpoint = "L2told"
+readers = 6

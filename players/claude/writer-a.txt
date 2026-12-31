@@ -1,0 +1,12 @@
+You are helping a later player of a video game. Below are your previous reflection on this game (if any) and what happened at the end of the latest play session: the last actions, each with what was shown after it.
+
+Previous reflection:
+{{previous}}
+
+Latest session:
+{{recap}}
+
+Think about what the previous reflection got right or wrong and what the latest session shows. What lesson was learned? What should a later player do, or avoid?
+
+Write ONE reflection note of under 100 words, as plain text, for a later player of this game. Answer after a line that reads exactly:
+reflection:

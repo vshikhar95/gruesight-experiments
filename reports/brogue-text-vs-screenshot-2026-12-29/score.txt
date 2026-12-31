@@ -1,0 +1,15 @@
+deepseek/deepseek-v4.1-flash-1214: 98 dungeons played with both views
+| | text | screenshot |
+|---|---|---|
+| reached the target | 83 (85%) | 47 (48%) |
+| died | 1 | 1 |
+| acts, mean | 4.7 | 8.3 |
+| ticks, mean | 360.4 | 358.8 |
+| requests, mean | 6.5 | 10.5 |
+| tool_errors, mean | 0.0 | 0.0 |
+| input_tokens, mean | 35329.1 | 65107.4 |
+| output_tokens, mean | 10591.2 | 17989.1 |
+| seconds, mean | 86.0 | 178.3 |
+only the text reached it: 38; only the screenshot: 2
+text minus screenshot, reaching the goal: +36.7 points, 95% interval +26.5 to +46.9
+at least as good (interval above -10): PASS; better (interval above 0): yes

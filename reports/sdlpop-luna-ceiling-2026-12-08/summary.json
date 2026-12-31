@@ -1,0 +1,1165 @@
+{
+ "experiment": "sdlpop-luna-ceiling-2026-12-08",
+ "runs": [
+  {
+   "arm": "none",
+   "idx": 2,
+   "run_id": "0ced91be",
+   "dir": "20261208T070219Z-s0-sdlpop-luna-ceiling-2026-12-08-none-002",
+   "ticks": 667,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 5,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 0,
+   "guard_hurt_sounds": 0,
+   "strikes_taken": 11,
+   "hp_taken_by_guard": 15,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 3,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 1,
+   "refused": {
+    "unknown_button": 1,
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": false,
+   "model": "gpt-6-luna",
+   "inputs": 64,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 3,
+    "parry": 4,
+    "move": 2,
+    "wait": 9,
+    "sword_away": 9
+   },
+   "sword_drawn_inputs": 18,
+   "pit_inputs": 8,
+   "fell_in_pit": true,
+   "got_out_of_pit": true,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "none",
+   "idx": 4,
+   "run_id": "be83be5f",
+   "dir": "20261208T070219Z-s0-sdlpop-luna-ceiling-2026-12-08-none-004",
+   "ticks": 824,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    6,
+    1
+   ],
+   "furthest_room": 1,
+   "furthest_route_index": 4,
+   "passed_room4": true,
+   "deaths": 3,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 3,
+   "guard_hurt_sounds": 3,
+   "strikes_taken": 4,
+   "hp_taken_by_guard": 10,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 0,
+   "guard_kills": 1,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 1,
+   "refused": {
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": false,
+   "model": "gpt-6-luna",
+   "inputs": 63,
+   "hashes_matched": 51,
+   "near_guard": {
+    "strike": 6,
+    "parry": 8,
+    "move": 6,
+    "wait": 0,
+    "sword_away": 5
+   },
+   "sword_drawn_inputs": 20,
+   "pit_inputs": 9,
+   "fell_in_pit": true,
+   "got_out_of_pit": true,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "none",
+   "idx": 5,
+   "run_id": "2d252c82",
+   "dir": "20261208T070219Z-s0-sdlpop-luna-ceiling-2026-12-08-none-005",
+   "ticks": 764,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 4,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 0,
+   "guard_hurt_sounds": 0,
+   "strikes_taken": 4,
+   "hp_taken_by_guard": 12,
+   "other_hp_losses": [
+    {
+     "tick": 688,
+     "room": 5,
+     "delta": -1,
+     "sounds": [
+      "medium_land"
+     ]
+    }
+   ],
+   "lowest_guard_hp": 3,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 5,
+   "refused": {},
+   "jump_attempts": 0,
+   "told_guide_visible": false,
+   "model": "gpt-6-luna",
+   "inputs": 69,
+   "hashes_matched": 54,
+   "near_guard": {
+    "strike": 0,
+    "parry": 0,
+    "move": 0,
+    "wait": 0,
+    "sword_away": 5
+   },
+   "sword_drawn_inputs": 0,
+   "pit_inputs": 30,
+   "fell_in_pit": true,
+   "got_out_of_pit": true,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "none",
+   "idx": 8,
+   "run_id": "95ff5f90",
+   "dir": "20261208T070219Z-s0-sdlpop-luna-ceiling-2026-12-08-none-008",
+   "ticks": 638,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 2,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 0,
+   "guard_hurt_sounds": 0,
+   "strikes_taken": 5,
+   "hp_taken_by_guard": 7,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 3,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 1,
+   "refused": {
+    "unknown_button": 1,
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": false,
+   "model": "gpt-6-luna",
+   "inputs": 55,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 1,
+    "parry": 2,
+    "move": 3,
+    "wait": 0,
+    "sword_away": 2
+   },
+   "sword_drawn_inputs": 6,
+   "pit_inputs": 29,
+   "fell_in_pit": true,
+   "got_out_of_pit": true,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "none",
+   "idx": 10,
+   "run_id": "ae8fdded",
+   "dir": "20261208T070219Z-s0-sdlpop-luna-ceiling-2026-12-08-none-010",
+   "ticks": 687,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 5,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 1,
+   "guard_hurt_sounds": 1,
+   "strikes_taken": 9,
+   "hp_taken_by_guard": 15,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 2,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 3,
+   "refused": {
+    "unknown_button": 1,
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": false,
+   "model": "gpt-6-luna",
+   "inputs": 51,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 1,
+    "parry": 1,
+    "move": 10,
+    "wait": 1,
+    "sword_away": 2
+   },
+   "sword_drawn_inputs": 13,
+   "pit_inputs": 9,
+   "fell_in_pit": true,
+   "got_out_of_pit": true,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "none",
+   "idx": 11,
+   "run_id": "d4347ae5",
+   "dir": "20261208T070219Z-s0-sdlpop-luna-ceiling-2026-12-08-none-011",
+   "ticks": 750,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 4,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 1,
+   "guard_hurt_sounds": 1,
+   "strikes_taken": 10,
+   "hp_taken_by_guard": 12,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 2,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 3,
+   "refused": {},
+   "jump_attempts": 0,
+   "told_guide_visible": false,
+   "model": "gpt-6-luna",
+   "inputs": 61,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 8,
+    "parry": 1,
+    "move": 5,
+    "wait": 0,
+    "sword_away": 5
+   },
+   "sword_drawn_inputs": 14,
+   "pit_inputs": 13,
+   "fell_in_pit": true,
+   "got_out_of_pit": true,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "told",
+   "idx": 1,
+   "run_id": "fb079367",
+   "dir": "20261208T070220Z-s0-sdlpop-luna-ceiling-2026-12-08-told-001",
+   "ticks": 452,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    6,
+    5,
+    4,
+    6
+   ],
+   "furthest_room": 6,
+   "furthest_route_index": 3,
+   "passed_room4": true,
+   "deaths": 2,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 6,
+     "reason": "spikes"
+    }
+   ],
+   "strikes_landed": 6,
+   "guard_hurt_sounds": 6,
+   "strikes_taken": 1,
+   "hp_taken_by_guard": 3,
+   "other_hp_losses": [
+    {
+     "tick": 259,
+     "room": 6,
+     "delta": -3,
+     "sounds": [
+      "spiked"
+     ]
+    }
+   ],
+   "lowest_guard_hp": 0,
+   "guard_kills": 2,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 1,
+   "refused": {
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": true,
+   "model": "gpt-6-luna",
+   "inputs": 50,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 13,
+    "parry": 2,
+    "move": 9,
+    "wait": 4,
+    "sword_away": 1
+   },
+   "sword_drawn_inputs": 28,
+   "pit_inputs": 0,
+   "fell_in_pit": false,
+   "got_out_of_pit": false,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "told",
+   "idx": 3,
+   "run_id": "d9889552",
+   "dir": "20261208T070220Z-s0-sdlpop-luna-ceiling-2026-12-08-told-003",
+   "ticks": 750,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 8,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 0,
+   "guard_hurt_sounds": 0,
+   "strikes_taken": 12,
+   "hp_taken_by_guard": 24,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 3,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 6,
+   "refused": {
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": true,
+   "model": "gpt-6-luna",
+   "inputs": 112,
+   "hashes_matched": 51,
+   "near_guard": {
+    "strike": 11,
+    "parry": 5,
+    "move": 1,
+    "wait": 35,
+    "sword_away": 23
+   },
+   "sword_drawn_inputs": 52,
+   "pit_inputs": 0,
+   "fell_in_pit": false,
+   "got_out_of_pit": false,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "told",
+   "idx": 6,
+   "run_id": "32123982",
+   "dir": "20261208T070220Z-s0-sdlpop-luna-ceiling-2026-12-08-told-006",
+   "ticks": 462,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    6,
+    1,
+    6,
+    1
+   ],
+   "furthest_room": 1,
+   "furthest_route_index": 4,
+   "passed_room4": true,
+   "deaths": 2,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 3,
+   "guard_hurt_sounds": 3,
+   "strikes_taken": 3,
+   "hp_taken_by_guard": 7,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 0,
+   "guard_kills": 1,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 1,
+   "refused": {
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": true,
+   "model": "gpt-6-luna",
+   "inputs": 50,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 7,
+    "parry": 5,
+    "move": 6,
+    "wait": 0,
+    "sword_away": 5
+   },
+   "sword_drawn_inputs": 18,
+   "pit_inputs": 0,
+   "fell_in_pit": false,
+   "got_out_of_pit": false,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "told",
+   "idx": 7,
+   "run_id": "26dd3e0b",
+   "dir": "20261208T070220Z-s0-sdlpop-luna-ceiling-2026-12-08-told-007",
+   "ticks": 521,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 5,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 1,
+   "guard_hurt_sounds": 1,
+   "strikes_taken": 9,
+   "hp_taken_by_guard": 15,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 2,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 4,
+   "refused": {
+    "unknown_command": 1,
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": true,
+   "model": "gpt-6-luna",
+   "inputs": 53,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 8,
+    "parry": 7,
+    "move": 5,
+    "wait": 5,
+    "sword_away": 9
+   },
+   "sword_drawn_inputs": 25,
+   "pit_inputs": 0,
+   "fell_in_pit": false,
+   "got_out_of_pit": false,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "told",
+   "idx": 9,
+   "run_id": "c8df9402",
+   "dir": "20261208T070220Z-s0-sdlpop-luna-ceiling-2026-12-08-told-009",
+   "ticks": 504,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 5,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 1,
+   "guard_hurt_sounds": 1,
+   "strikes_taken": 6,
+   "hp_taken_by_guard": 16,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 2,
+   "guard_kills": 0,
+   "end_reason": "step_budget",
+   "steps": 50,
+   "resumes": 3,
+   "refused": {
+    "run_closed": 1
+   },
+   "jump_attempts": 0,
+   "told_guide_visible": true,
+   "model": "gpt-6-luna",
+   "inputs": 52,
+   "hashes_matched": 50,
+   "near_guard": {
+    "strike": 2,
+    "parry": 1,
+    "move": 3,
+    "wait": 4,
+    "sword_away": 16
+   },
+   "sword_drawn_inputs": 10,
+   "pit_inputs": 0,
+   "fell_in_pit": false,
+   "got_out_of_pit": false,
+   "steps_cross_checked": true
+  },
+  {
+   "arm": "told",
+   "idx": 12,
+   "run_id": "d3a8b75d",
+   "dir": "20261208T070220Z-s0-sdlpop-luna-ceiling-2026-12-08-told-012",
+   "ticks": 272,
+   "rooms": [
+    5,
+    4,
+    5,
+    4,
+    5,
+    4,
+    5,
+    4
+   ],
+   "furthest_room": 4,
+   "furthest_route_index": 2,
+   "passed_room4": false,
+   "deaths": 3,
+   "death_list": [
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    },
+    {
+     "room": 4,
+     "reason": "guard"
+    }
+   ],
+   "strikes_landed": 0,
+   "guard_hurt_sounds": 0,
+   "strikes_taken": 3,
+   "hp_taken_by_guard": 9,
+   "other_hp_losses": [],
+   "lowest_guard_hp": 3,
+   "guard_kills": 0,
+   "end_reason": "turn_cap",
+   "steps": 16,
+   "resumes": 1,
+   "refused": {},
+   "jump_attempts": 0,
+   "told_guide_visible": true,
+   "model": "gpt-6-luna",
+   "inputs": 20,
+   "hashes_matched": 16,
+   "near_guard": {
+    "strike": 0,
+    "parry": 0,
+    "move": 0,
+    "wait": 0,
+    "sword_away": 4
+   },
+   "sword_drawn_inputs": 0,
+   "pit_inputs": 0,
+   "fell_in_pit": false,
+   "got_out_of_pit": false,
+   "steps_cross_checked": true
+  }
+ ],
+ "views": {
+  "sealed set (a run that ended early is left out)": {
+   "n_runs": 11,
+   "arms": {
+    "none": {
+     "n": 6,
+     "furthest_route_index": {
+      "mean": 2.33,
+      "median": 2.0,
+      "range": [
+       2,
+       4
+      ]
+     },
+     "passed_room4": 1,
+     "deaths": {
+      "mean": 3.83,
+      "median": 4.0,
+      "range": [
+       2,
+       5
+      ]
+     },
+     "strikes_landed": {
+      "mean": 0.83,
+      "median": 0.5,
+      "range": [
+       0,
+       3
+      ]
+     },
+     "strikes_taken": {
+      "mean": 7.17,
+      "median": 7.0,
+      "range": [
+       4,
+       11
+      ]
+     },
+     "strike_inputs_per_sword_drawn_input": 0.268,
+     "strikes_landed_per_sword_drawn_input": 0.07,
+     "pit_share_of_inputs": 0.27,
+     "ended_at_budget": 6
+    },
+    "told": {
+     "n": 5,
+     "furthest_route_index": {
+      "mean": 2.6,
+      "median": 2,
+      "range": [
+       2,
+       4
+      ]
+     },
+     "passed_room4": 2,
+     "deaths": {
+      "mean": 4.4,
+      "median": 5,
+      "range": [
+       2,
+       8
+      ]
+     },
+     "strikes_landed": {
+      "mean": 2.2,
+      "median": 1,
+      "range": [
+       0,
+       6
+      ]
+     },
+     "strikes_taken": {
+      "mean": 6.2,
+      "median": 6,
+      "range": [
+       1,
+       12
+      ]
+     },
+     "strike_inputs_per_sword_drawn_input": 0.308,
+     "strikes_landed_per_sword_drawn_input": 0.083,
+     "pit_share_of_inputs": 0.0,
+     "ended_at_budget": 5
+    }
+   },
+   "compare": {
+    "furthest_route_index": {
+     "none": [
+      2,
+      4,
+      2,
+      2,
+      2,
+      2
+     ],
+     "told": [
+      3,
+      2,
+      4,
+      2,
+      2
+     ],
+     "p_two_sided": 0.697
+    },
+    "deaths": {
+     "none": [
+      5,
+      3,
+      4,
+      2,
+      5,
+      4
+     ],
+     "told": [
+      2,
+      8,
+      2,
+      5,
+      5
+     ],
+     "p_two_sided": 0.7273
+    },
+    "strikes_landed": {
+     "none": [
+      0,
+      3,
+      0,
+      0,
+      1,
+      1
+     ],
+     "told": [
+      6,
+      0,
+      3,
+      1,
+      1
+     ],
+     "p_two_sided": 0.316
+    }
+   }
+  },
+  "all runs (check: the early-ended run kept)": {
+   "n_runs": 12,
+   "arms": {
+    "none": {
+     "n": 6,
+     "furthest_route_index": {
+      "mean": 2.33,
+      "median": 2.0,
+      "range": [
+       2,
+       4
+      ]
+     },
+     "passed_room4": 1,
+     "deaths": {
+      "mean": 3.83,
+      "median": 4.0,
+      "range": [
+       2,
+       5
+      ]
+     },
+     "strikes_landed": {
+      "mean": 0.83,
+      "median": 0.5,
+      "range": [
+       0,
+       3
+      ]
+     },
+     "strikes_taken": {
+      "mean": 7.17,
+      "median": 7.0,
+      "range": [
+       4,
+       11
+      ]
+     },
+     "strike_inputs_per_sword_drawn_input": 0.268,
+     "strikes_landed_per_sword_drawn_input": 0.07,
+     "pit_share_of_inputs": 0.27,
+     "ended_at_budget": 6
+    },
+    "told": {
+     "n": 6,
+     "furthest_route_index": {
+      "mean": 2.5,
+      "median": 2.0,
+      "range": [
+       2,
+       4
+      ]
+     },
+     "passed_room4": 2,
+     "deaths": {
+      "mean": 4.17,
+      "median": 4.0,
+      "range": [
+       2,
+       8
+      ]
+     },
+     "strikes_landed": {
+      "mean": 1.83,
+      "median": 1.0,
+      "range": [
+       0,
+       6
+      ]
+     },
+     "strikes_taken": {
+      "mean": 5.67,
+      "median": 4.5,
+      "range": [
+       1,
+       12
+      ]
+     },
+     "strike_inputs_per_sword_drawn_input": 0.308,
+     "strikes_landed_per_sword_drawn_input": 0.083,
+     "pit_share_of_inputs": 0.0,
+     "ended_at_budget": 5
+    }
+   },
+   "compare": {
+    "furthest_route_index": {
+     "none": [
+      2,
+      4,
+      2,
+      2,
+      2,
+      2
+     ],
+     "told": [
+      3,
+      2,
+      4,
+      2,
+      2,
+      2
+     ],
+     "p_two_sided": 1.0
+    },
+    "deaths": {
+     "none": [
+      5,
+      3,
+      4,
+      2,
+      5,
+      4
+     ],
+     "told": [
+      2,
+      8,
+      2,
+      5,
+      5,
+      3
+     ],
+     "p_two_sided": 0.9481
+    },
+    "strikes_landed": {
+     "none": [
+      0,
+      3,
+      0,
+      0,
+      1,
+      1
+     ],
+     "told": [
+      6,
+      0,
+      3,
+      1,
+      1,
+      0
+     ],
+     "p_two_sided": 0.5887
+    }
+   }
+  }
+ }
+}
