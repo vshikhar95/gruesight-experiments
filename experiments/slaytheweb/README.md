@@ -2,7 +2,7 @@
 
 Several models and a person play the same seeds of a turn-based deck builder with the same goal and the same limit. The game says who won. The runs then go to a playtest review.
 
-**Status, 2026-12-31:** the rules below were fixed after practice on seeds 500 to 519 and before the first scored game. Scored games run on tree `20d6b885` of `adapters/slaytheweb`.
+**Status, 2026-12-31:** the rules below were fixed after practice on seeds 500 to 519 and before the first scored game. Scored games run on tree `20d6b885` of `adapters/slaytheweb`. A later tree only changes the person's page (no public highscore form); the game and what a model gets are the same.
 
 ## Rules
 
