@@ -1,5 +1,7 @@
 # End-to-end verification of the experiment layer against a freshly built `gruesight` core binary.
 # No real game checkout, model login, or API key is needed: games are mocks and players are stubs.
+# Blocking CI tests against the pinned core commit in `.gruesight-core-ref` (see #10); weekly and manual
+# runs also test against `vshikhar95/gruesight` `main` (non-blocking) for early drift warning.
 name: ci
 
 on:
@@ -7,6 +9,8 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -25,19 +29,22 @@ env:
 jobs:
   experiments:
     if: >-
+      github.event_name != 'schedule' &&
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false) &&
       (github.event_name != 'push' || !github.event.repository.private)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Checkout gruesight core
+      - name: Read pinned gruesight core commit
+        id: core
+        run: echo "ref=$(tr -d '[:space:]' < .gruesight-core-ref)" >> "$GITHUB_OUTPUT"
+      - name: Checkout gruesight core (pinned)
         uses: actions/checkout@v7
         with:
           repository: vshikhar95/gruesight
-          ref: main
+          ref: ${{ steps.core.outputs.ref }}
           path: _gruesight
-          token: ${{ secrets.GRUESIGHT_READ_TOKEN || secrets.PLAYTRACE_READ_TOKEN || github.token }}
       - name: Install Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - uses: Swatinem/rust-cache@v2.9.3
@@ -73,6 +80,53 @@ jobs:
               sys.exit(1)
           print("all relative markdown links resolve")
           PY
+      - name: Run Python test suite
+        env:
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
+        run: make test-python
+      - name: Run LangChain player tests
+        env:
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
+        run: make test-langchain
+      - name: Run relay end-to-end tests
+        env:
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
+        run: make test-relay
+      - name: Run quickstart end-to-end
+        env:
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
+        run: make test-quickstart
+      - name: Run MLflow exporter tests
+        env:
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
+        run: make test-mlflow
+
+  experiments-core-main:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Checkout gruesight core (main)
+        uses: actions/checkout@v7
+        with:
+          repository: vshikhar95/gruesight
+          ref: main
+          path: _gruesight
+      - name: Install Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: _gruesight
+          save-if: "false"
+          cache-bin: "false"
+      - name: Build gruesight binary
+        run: cargo build --release --locked --manifest-path _gruesight/Cargo.toml
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.5"
+      - run: make venv
       - name: Run Python test suite
         env:
           GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight

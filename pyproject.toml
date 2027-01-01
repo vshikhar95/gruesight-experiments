@@ -19,3 +19,6 @@ mlflow = [
 
 [tool.uv]
 package = false
+
+[tool.pytest.ini_options]
+norecursedirs = ["_gruesight", ".venv", ".venv-langchain", ".git", "reports"]
