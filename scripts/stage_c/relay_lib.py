@@ -141,7 +141,9 @@ def row_for(kv, g, exp):
     # `model` is what the child's result says ran (every model in its modelUsage, joined by commas), not the model the relay asked for: `player` is only what the status is judged against. A result
     # with no readable model gives None and the status `unknown_model`, which the relay aborts on (exit 3).
     g.update(status=st["status"], cost=st["cost"], model=",".join(st["models"]) or None)
-    child = cycle_status.claude_json(kv["run"]) or {}   # what only the child says: tokens (summed over its modelUsage)
+    child = cycle_status.claude_json(kv["run"]) or {}   # what only the child says: tokens (summed over its modelUsage), and whether its cost is complete
+    if child.get("cost_reported") is True:
+        g["cost_reported"] = True
     usage = [u for u in (child.get("modelUsage") or {}).values() if isinstance(u, dict)] if isinstance(child.get("modelUsage"), dict) else []
     for k, name in (("tokens_in", "inputTokens"), ("tokens_out", "outputTokens")):
         n = [u[name] for u in usage if type(u.get(name)) is int]

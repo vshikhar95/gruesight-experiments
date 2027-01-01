@@ -17,7 +17,7 @@ Result, from the LAST segment that this launch added to `$GRUESIGHT_RUN/play/con
      "num_turns":7,"stop_reason":"model_done","is_error":false}
 
 - `subtype`: `error_max_turns` when `stop_reason` is `max_turns`; `error_during_execution` when it starts with `error` or play exited non-zero; else `success`.
-- `total_cost_usd`: `openrouter` / `openai-chat` gives play's `totals.cost_usd`, or `null` when `cost_unknown_requests` is above 0; `local` and `nvidia` (trial) give 0.
+- `total_cost_usd`: `openrouter` / `openai-chat` gives play's `totals.cost_usd`, or `null` when `cost_unknown_requests` is above 0; `local` and `nvidia` (trial) give 0. `openai-chat` with `GRUESIGHT_MAX_TOKENS` passes `--allow-unknown-cost`: `total_cost_usd` is then what was reported, still capped by `GRUESIGHT_MAX_COST_USD`, and `cost_reported` says whether every request reported one.
 - `modelUsage` key: `model_reported`, else `model_used`, never `model_requested`; omitted when neither is present.
 - `session_id`: `tool-loop-<run id>`, what `--resume` takes.
 - No new segment (play died before writing): `subtype: error_during_execution`, `total_cost_usd: null`, no `modelUsage`.

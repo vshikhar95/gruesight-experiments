@@ -368,6 +368,7 @@ def main():
     p.add_argument("--max-turns", type=int, required=True)
     p.add_argument("--max-cost-usd", type=float, required=True)
     p.add_argument("--max-tokens", type=int, default=0)
+    p.add_argument("--allow-unknown-cost", action="store_true", help="openai-chat with --max-tokens: a reply with no cost does not stop the session")
     p.add_argument("--allow-paid", action="store_true")
     p.add_argument("--prompt", required=True)
     p.add_argument("--retry-delay", type=float, default=2.0, help="seconds before the first retry of a model call; it doubles up to two minutes")
@@ -389,6 +390,8 @@ def main():
         raise SystemExit("play.py: --api-key-env must be a safe uppercase env var name like DEEPSEEK_API_KEY (never a raw key)")
     if a.provider == "openrouter" and not a.model.endswith(":free") and not (a.allow_paid and a.max_cost_usd > 0):
         raise SystemExit("play.py: %s is not a `:free` model; a paid one needs --allow-paid and --max-cost-usd above 0" % a.model)
+    if a.allow_unknown_cost and not (a.provider == "openai-chat" and a.max_tokens > 0):
+        raise SystemExit("play.py: --allow-unknown-cost is for --provider openai-chat with --max-tokens above 0, so that something still caps spend")
     key = a.api_key_env if a.api_key_env is not None else PROVIDERS[a.provider][1]
     if key and not os.environ.get(key):
         raise SystemExit("play.py: %s is not set" % key)
@@ -398,10 +401,8 @@ def main():
     info, cfg, started = {"versions": versions()}, run_config(run), now()
     folders = earlier(run, record) if a.resume else []
     segments = {d: json.loads((d / "config.json").read_text())["segments"] if (d / "config.json").exists() else [] for d in {record, *folders}}
-    token_capped_compat = a.provider == "openai-chat" and a.max_tokens > 0 and a.max_cost_usd == 0
-    strict_cost = a.allow_paid or (a.max_cost_usd > 0 and a.provider == "openai-chat")
-    unknown_cost = 0.0 if token_capped_compat else PROVIDERS[a.provider][3]
-    ref = Referee(record, a.model, a.max_turns, a.max_cost_usd, unknown_cost, keep=(cfg.get("store") or {}).get("history_steps"), playing=not (a.resume or a.ask), fresh=a.ask, allow_paid=a.allow_paid, strict_cost=strict_cost, max_tokens=a.max_tokens)
+    strict_cost = a.allow_paid or (a.max_cost_usd > 0 and a.provider == "openai-chat" and not a.allow_unknown_cost)
+    ref = Referee(record, a.model, a.max_turns, a.max_cost_usd, PROVIDERS[a.provider][3], keep=(cfg.get("store") or {}).get("history_steps"), playing=not (a.resume or a.ask), fresh=a.ask, allow_paid=a.allow_paid, strict_cost=strict_cost, max_tokens=a.max_tokens)
     answer = None
     try:
         if a.ask:
@@ -418,14 +419,17 @@ def main():
     t = ref.totals
     before = [s["totals"] for d in folders for s in segments[d] if not s.get("fresh")]   # a resumed session's total is cumulative, as Claude Code's is: note_method.py takes the step from the total before
     segments[record].append({"writer": WRITER, "provider": a.provider, "base_url": a.base_url or PROVIDERS[a.provider][0], "api_key_env": key, "model_requested": a.model, "models_reported": sorted(ref.models),
-                             "max_turns": a.max_turns, "max_cost_usd": a.max_cost_usd, "max_tokens": a.max_tokens, "allow_paid": a.allow_paid, "history_steps": ref.keep, "started": started, "ended": now(), "stop_reason": stop,
+                             "max_turns": a.max_turns, "max_cost_usd": a.max_cost_usd, "max_tokens": a.max_tokens, "allow_unknown_cost": a.allow_unknown_cost, "allow_paid": a.allow_paid, "history_steps": ref.keep, "started": started, "ended": now(), "stop_reason": stop,
                              "totals": t, **({"fresh": True} if a.ask else {}), **info})
     (record / "config.json").write_text(json.dumps({"segments": segments[record]}, indent=1) + "\n")
     tokens_unknown = stop == "tokens_unknown" or (a.max_tokens > 0 and any(s.get("token_unknown_requests") for s in [*before, t]))
     failed = stop.startswith("error") or tokens_unknown
-    unknown = tokens_unknown or any(s["cost_unknown_requests"] for s in [*before, t]) or (failed and not t["requests"])
+    missing = any(s["cost_unknown_requests"] for s in [*before, t])
+    unknown = tokens_unknown or (missing and not a.allow_unknown_cost) or (failed and not t["requests"])
     out = {"type": "result", "subtype": "error_during_execution" if failed else "error_max_turns" if stop == "max_turns" else "success",
            "total_cost_usd": None if unknown else round(sum(s["cost_usd"] for s in [*before, t]), 9), "num_turns": t["requests"], "stop_reason": stop, "is_error": failed}
+    if a.allow_unknown_cost:   # total_cost_usd is what was reported; this says whether that is all of it
+        out["cost_reported"] = not unknown and not missing and any(s["requests"] for s in [*before, t])
     if not a.ask:
         out["session_id"] = session_id(run)
     if answer is not None:

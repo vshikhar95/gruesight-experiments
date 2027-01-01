@@ -58,9 +58,9 @@ if [ -n "${GRUESIGHT_KEY_FD:-}" ]; then   # the relay hands the key on an inheri
 fi
 if [ "${RUN_MODE:-}" = writer ]; then unset GRUESIGHT_RUN; else RUN=$(cd "$GRUESIGHT_RUN" && pwd -P) || exit 2; export GRUESIGHT_RUN=$RUN; fi
 if [ -n "$AFTER" ]; then mkdir -p "$GRUESIGHT_RECORD" || exit 2; ERR=$GRUESIGHT_RECORD/play.err; else unset GRUESIGHT_RECORD; mkdir -p "$RUN/cycle"; ERR=$RUN/cycle/play.err; fi
-MAX_COST=$GRUESIGHT_MAX_COST_USD
-[ "$GRUESIGHT_PROVIDER" = openai-chat ] && [ -n "${GRUESIGHT_MAX_TOKENS:-}" ] && MAX_COST=0
-ARGS=(--provider "$GRUESIGHT_PROVIDER" --model "$GRUESIGHT_MODEL" --max-turns "$TURNS" --max-cost-usd "$MAX_COST")
+ARGS=(--provider "$GRUESIGHT_PROVIDER" --model "$GRUESIGHT_MODEL" --max-turns "$TURNS" --max-cost-usd "$GRUESIGHT_MAX_COST_USD")
+# openai-chat with a token cap: a reply with no cost does not stop play, and the dollar cap still holds for what is reported
+[ "$GRUESIGHT_PROVIDER" != openai-chat ] || [ -z "${GRUESIGHT_MAX_TOKENS:-}" ] || ARGS+=(--allow-unknown-cost)
 [ -z "${GRUESIGHT_MAX_TOKENS:-}" ] || ARGS+=(--max-tokens "$GRUESIGHT_MAX_TOKENS")
 [ -z "${GRUESIGHT_BASE_URL:-}" ] || ARGS+=(--base-url "$GRUESIGHT_BASE_URL")
 [ -z "$API_KEY_ENV" ] || ARGS+=(--api-key-env "$API_KEY_ENV")

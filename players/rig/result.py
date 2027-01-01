@@ -42,11 +42,14 @@ def result(run, provider, rc, before, answer=None):
     token_capped = (seg.get("max_tokens") or 0) > 0 or (os.environ.get("GRUESIGHT_MAX_TOKENS") or "0") not in ("", "0")
     tokens_unknown = stop == "tokens_unknown" or (token_capped and any(p.get("token_unknown_requests") for p in parts))
     sub = "error_max_turns" if stop == "max_turns" and not tokens_unknown else "error_during_execution" if stop.startswith("error") or tokens_unknown or rc != 0 else "success"
-    unpriced = provider in ("local", "nvidia") or (provider == "openai-chat" and token_capped)
-    cost = None if tokens_unknown else 0 if unpriced else round(sum(p.get("cost_usd") or 0 for p in parts), 9) if all(p.get("cost_unknown_requests") == 0 for p in parts) else None
+    unpriced = provider in ("local", "nvidia")
+    optional = provider == "openai-chat" and token_capped   # a reply may omit its cost: the total is what was reported
+    cost = None if tokens_unknown else 0 if unpriced else round(sum(p.get("cost_usd") or 0 for p in parts), 9) if optional or all(p.get("cost_unknown_requests") == 0 for p in parts) else None
     if len(parts) > 1 and not unpriced and sub == "error_during_execution" and not t.get("requests"):
         cost = None   # the call after the run made no request that was answered: what it cost is not known
     out = {"type": "result", "subtype": sub, "total_cost_usd": cost, "num_turns": t.get("requests"), "stop_reason": stop, "is_error": sub == "error_during_execution"}
+    if optional:   # whether total_cost_usd is all of it
+        out["cost_reported"] = cost is not None and all(p.get("cost_unknown_requests") == 0 for p in parts) and any(p.get("requests") for p in parts)
     if seg.get("session_id"):
         out["session_id"] = seg["session_id"]
     if seg.get("fresh") and not out["is_error"]:

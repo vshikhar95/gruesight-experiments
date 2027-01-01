@@ -201,7 +201,7 @@ def play_bin(tmp_path, monkeypatch):
     """A binary whose `play --help` lists the flags the rig launcher passes."""
     b = tmp_path / "bin" / "gruesight"
     b.parent.mkdir()
-    b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --max-tokens --base-url --api-key-env --allow-paid --resume --ask --record'\n")
+    b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --max-tokens --base-url --api-key-env --allow-paid --allow-unknown-cost --resume --ask --record'\n")
     b.chmod(b.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setenv("GRUESIGHT_BIN", str(b))
     monkeypatch.delenv("RELAY_CHILD", raising=False)

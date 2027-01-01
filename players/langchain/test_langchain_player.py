@@ -161,7 +161,10 @@ def test_the_money_and_the_key(tmp_path):
     assert (out["stop_reason"], out["total_cost_usd"], len(sent)) == ("cost_unknown", None, 1)
     # openai-chat with GRUESIGHT_MAX_TOKENS works without usage.cost and stops cleanly at max_tokens
     out, _, sent = launch(tmp_path / "ds_tok", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="20")
-    assert (out["stop_reason"], out["total_cost_usd"], out["is_error"], len(sent)) == ("max_tokens", 0, False, 2)
+    assert (out["stop_reason"], out["total_cost_usd"], out["cost_reported"], out["is_error"], len(sent)) == ("max_tokens", 0, False, False, 2)
+    # a cost that is reported still counts under a token cap: the dollar cap stops the session
+    out, _, sent = launch(tmp_path / "ds_priced", [{**STEP, "cost": 0.3}], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="5000")
+    assert (out["stop_reason"], out["total_cost_usd"], out["cost_reported"], len(sent)) == ("max_cost", 0.6, True, 2)
     # missing token usage fails closed even if the tool call closes the run on that turn
     out, _, sent = launch(tmp_path / "ds_tok_unknown", [{**STEP, "usage": None}], budget=1, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="20")
     assert (out["stop_reason"], out["subtype"], out["total_cost_usd"], out["is_error"], len(sent)) == ("run_closed", "error_during_execution", None, True, 1)

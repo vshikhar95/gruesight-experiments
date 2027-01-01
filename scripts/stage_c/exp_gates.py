@@ -275,11 +275,11 @@ def _player_problems(exp, p):
                        "GRUESIGHT_MAX_TOKENS": str(p["max_tokens"] or ""), "GRUESIGHT_BASE_URL": p["base_url"] or "", "GRUESIGHT_API_KEY_ENV": p["key_env"] or "",
                        "GRUESIGHT_ALLOW_PAID": "1" if p["allow_paid"] else "", "GRUESIGHT_LANGCHAIN_PYTHON": fake_bin}
                 rc, got = _probe(d, script, argv, env, model, ["1", "probe", "--output-format", "json"])
-                token_only = p["provider"] == "openai-chat" and bool(p["max_tokens"])
-                want_cost = not (c == "rig" and (p["provider"] == "nvidia" or token_only))
-                cost_arg = "0" if (c == "langchain" and token_only) else "0.5"
+                cost_optional = p["provider"] == "openai-chat" and bool(p["max_tokens"])
+                want_cost = not (c == "rig" and p["provider"] == "nvidia")
                 if rc != 0 or not (_arg(got, program) and _arg(got, "--provider", p["provider"]) and _arg(got, "--model", model)
-                                   and (_arg(got, "--max-cost-usd", cost_arg) if want_cost else not _arg(got, "--max-cost-usd"))
+                                   and (_arg(got, "--max-cost-usd", "0.5") if want_cost else not _arg(got, "--max-cost-usd"))
+                                   and _arg(got, "--allow-unknown-cost") == cost_optional
                                    and (not p["max_tokens"] or _arg(got, "--max-tokens", str(p["max_tokens"])))
                                    and _arg(got, "--allow-paid") == p["allow_paid"]
                                    and (not p["base_url"] or _arg(got, "--base-url", p["base_url"]))
@@ -315,9 +315,11 @@ def _nonempty(path):
         return False
 
 
-def _play_flags_problems(exp):
+def _play_flags_problems(exp, players):
     """`$BIN play --help` must list every flag the rig launcher passes (the binary the relay will use)."""
     flags = ["--provider", "--model", "--max-turns", "--max-acts", "--max-cost-usd", "--max-tokens", "--base-url", "--api-key-env", "--allow-paid", "--resume", "--ask", "--record"]
+    if any(p["connector"] == "rig" and p["provider"] == "openai-chat" and p["max_tokens"] for p in players):
+        flags.append("--allow-unknown-cost")
     bin = exp_runstore.resolve_bin(exp)
     try:
         r = subprocess.run([bin, "play", "--help"], capture_output=True, text=True, timeout=60)
@@ -342,7 +344,7 @@ def launch_problems(exp):
             seen.append(p)
             out += _player_problems(exp, p)
     if any(p["connector"] == "rig" for p in seen) and not os.environ.get("RELAY_CHILD"):
-        out += _play_flags_problems(exp)
+        out += _play_flags_problems(exp, seen)
     return out
 
 
