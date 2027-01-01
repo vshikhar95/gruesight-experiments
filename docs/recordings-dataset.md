@@ -27,10 +27,10 @@ Unpack archives first; the script reads plain files.
 Runs on NVIDIA's free API (every Nemotron run) are left out. Section 4.2 of the
 [NVIDIA API Trial Terms of Service](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)
 says that, outside the trial use in section 1.2, you may not "distribute or make available to others
-any portion of the API Service or Generated Content". For the current recordings:
+any portion of the API Service or Generated Content".
 
 One 12-line decision test from Ant Digital's model (`decide-antdigital...jsonl`) is also left out,
-because its provider's terms have not been read.
+because its provider's terms have not been read. For the current recordings:
 
 ```bash
 --exclude nemotron --exclude 'decision-model/2026-12-30/(98-walks|decide-pilot|practice-walks)' \
