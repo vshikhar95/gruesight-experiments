@@ -47,7 +47,8 @@ class Game:
         return json.loads(self.p.stdout.readline())["ok"]
 
     def press(self, button):
-        self.call(op="step", buttons=[button], frames=1)
+        """One tick: a button, "a+b" for two held together, or "wait" for none, as the dungeon study's steps write them."""
+        self.call(op="step", buttons=[] if button == "wait" else button.split("+"), frames=1)
 
     def state(self):
         return json.loads(self.call(op="state_dump")["dump"])["game"]

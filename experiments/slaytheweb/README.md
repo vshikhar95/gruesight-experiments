@@ -38,14 +38,14 @@ python3 experiments/slaytheweb/spire.py review games/slaytheweb OUT DEST
 
 `run` keeps finished games and goes on where it stopped.
 
-## Results so far (2026-12-31)
+## Results (2026-12-31 and 2027-01-01)
 
 Beat the boss within 600 presses.
 
 | Player | Games | Won | Died | Out of presses | Gave up | Floor reached, mean | Presses when won, mean | Requests, mean | Tokens in / out, mean | Cost |
 |---|---|---|---|---|---|---|---|---|---|---|
 | script | 10 | 3 | 7 | 0 | 0 | 8.2 | 204 | - | - | $0.00 |
-| particle-ai/particle-1:free | 6 | 5 | 1 | 0 | 0 | 11.0 | 167 | 81 | 1081656 / 14625 | $0.00 |
+| particle-ai/particle-1:free | 10 | 8 | 2 | 0 | 0 | 10.7 | 162 | 78 | 1019179 / 14012 | $0.00 |
 | nemotron-3.5-lightning | 10 | 0 | 9 | 0 | 1 | 4.8 | - | 72 | 846983 / 26567 | $0.00 |
 | person | 1 | 0 | 1 | 0 | 0 | 9.0 | - | - | - | $0.00 |
 | haiku | 10 | 7 | 3 | 0 | 0 | 10.6 | 199 | 78 | 2192488 / 23448 | $0.44 (plan) |
@@ -58,9 +58,17 @@ Beat the boss within 600 presses.
 | 20003 | died at 162, floor 8 | won at 218, floor 11 | died at 107, floor 5 | - | won at 189, floor 11 |
 | 20004 | died at 131, floor 8 | won at 200, floor 11 | died at 99, floor 7 | - | died at 129, floor 8 |
 | 20005 | died at 104, floor 5 | died at 125, floor 11 | died at 117, floor 5 | - | died at 129, floor 11 |
-| 20006 | died at 163, floor 10 | - | died at 63, floor 4 | - | won at 152, floor 11 |
-| 20007 | died at 120, floor 5 | - | died at 60, floor 5 | - | won at 263, floor 11 |
-| 20008 | won at 187, floor 11 | - | died at 128, floor 5 | - | won at 164, floor 11 |
-| 20009 | died at 143, floor 7 | - | died at 193, floor 6 | - | won at 166, floor 11 |
+| 20006 | died at 163, floor 10 | won at 165, floor 11 | died at 63, floor 4 | - | won at 152, floor 11 |
+| 20007 | died at 120, floor 5 | won at 157, floor 11 | died at 60, floor 5 | - | won at 263, floor 11 |
+| 20008 | won at 187, floor 11 | won at 138, floor 11 | died at 128, floor 5 | - | won at 164, floor 11 |
+| 20009 | died at 143, floor 7 | died at 153, floor 8 | died at 193, floor 6 | - | won at 166, floor 11 |
 
-Particle-1 has 6 of 10: the free service's daily limit ran out; the other four follow after it resets. The person's game on seed 20000 and Haiku's on the same seed were also rebuilt in another checkout from their presses, with the same state hash at the last press (for the review).
+Particle-1's last four games ran on 2027-01-01, after the free service's daily limit reset. The person's game on seed 20000 and Haiku's on the same seed were rebuilt in another checkout from their presses, with the same state hash at the last press (for the review).
+
+## Playtest review of seed 20000
+
+Four reviewer roles (free Particle-1) looked at the person's, Haiku's, Particle-1's, Nemotron's and the script's runs, with pictures of the game's page. The report stays private because the pictures contain film art. Checked by hand afterwards:
+
+- **Holds:** the game shows no screen after the winning card; status effects and enemy intents are very small; the campfire choices don't say what they do; the bottom of the cards is cut off in a 1280x900 window.
+- **Wrong:** "debuff intents are invisible" (they are small potion icons without a number); "Final health count" contradicting the death screen (it counts the monsters' health, not yours, though the label invites the mistake).
+- **Ours, not the game's:** "reached in 0.001 seconds" comes from our adapter leaving the clock out of the state the renderer loads.
