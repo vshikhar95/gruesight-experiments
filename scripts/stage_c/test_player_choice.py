@@ -60,7 +60,11 @@ def world(tmp_path, top="", none="", ref=""):
     ('[player]\nconnector = "langchain"\nmodel = "x"\n', "", "", "langchain needs a player provider"),
     ('[player]\nconnector = "langchain"\nprovider = "openrouter"\nmodel = "x"\n', "", "", "not a `:free` model"),
     ('[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "deepseek-chat"\nbase_url = "https://api.deepseek.com/v1"\n', "", "", "requires api_key_env"),
-    ('[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "x"\nbase_url = "https://other.example/v1"\n', "", "", "requires api_key_env"),
+    ('[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "x"\nbase_url = "https://other.example/v1"\napi_key_env = "OPENAI_API_KEY"\n', "", "", "hosted trial endpoint"),
+    ('[player]\nconnector = "rig"\nprovider = "local"\nmodel = "x"\nbase_url = "https://api.deepseek.com/v1"\n', "", "", "loopback host"),
+    ('[player]\nconnector = "rig"\nprovider = "local"\nmodel = "x"\napi_key_env = "DEEPSEEK_API_KEY"\n', "", "", "not allowed for provider local"),
+    ('[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "x"\nmax_tokens = 0\n', "", "", "max_tokens must be at least 1"),
+    ('[player]\nconnector = "codex-cli"\nmodel = "g"\nwall_secs = 5\nmax_tokens = 1000\n', "", "", "max_tokens is for connectors rig and langchain only"),
     ('[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "x"\napi_key_env = "gsk_FAKE"\n', "", "", "safe uppercase env var name"),
     ('[player]\nconnector = "rig"\nprovider = "local"\nmodel = "x"\nbase_url = "https://openrouter.ai/api/v1"\n', "", "", "use provider = \"openrouter\""),
     ("why = true\n" + CHAIN, "", "", "why = true is for connector rig only"),
@@ -112,7 +116,7 @@ def test_a_note_method_needs_a_player_that_can_make_its_calls(tmp_path, monkeypa
 
 def test_no_table_means_claude_cli_with_the_guards_model(tmp_path):
     p = experiment.player_of(experiment.load(make_world(tmp_path)), "ref")
-    assert p == {"connector": "claude-cli", "calls": ("ask", "resume"), "model": "haiku", "provider": "anthropic", "base_url": None, "allow_paid": False, "wall_secs": None, "transport": "mcp",
+    assert p == {"connector": "claude-cli", "calls": ("ask", "resume"), "model": "haiku", "provider": "anthropic", "base_url": None, "max_tokens": None, "allow_paid": False, "wall_secs": None, "transport": "mcp",
                  "launcher": "players/claude-mcp/run-child.sh", "launcher_dir": "players/claude-mcp", "cost_basis": "reported", "key_env": None}
 
 
@@ -133,7 +137,9 @@ def test_each_connector_resolves_its_provider_basis_and_launcher(tmp_path):
     nv = experiment.player_of(experiment.load(world(tmp_path / "nv", '[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "meta/llama-3.3-70b-instruct"\n')), "none")
     assert (nv["provider"], nv["cost_basis"], nv["key_env"], nv["transport"], nv["launcher_dir"]) == ("nvidia", "trial", "NVIDIA_API_KEY", "tool_loop", "players/rig")
     ds = experiment.player_of(experiment.load(world(tmp_path / "ds", '[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "deepseek-chat"\nbase_url = "https://api.deepseek.com/v1"\napi_key_env = "DEEPSEEK_API_KEY"\n')), "none")
-    assert (ds["provider"], ds["cost_basis"], ds["key_env"], ds["base_url"]) == ("openai-chat", "reported", "DEEPSEEK_API_KEY", "https://api.deepseek.com/v1")
+    assert (ds["provider"], ds["cost_basis"], ds["key_env"], ds["base_url"], ds["max_tokens"]) == ("openai-chat", "reported", "DEEPSEEK_API_KEY", "https://api.deepseek.com/v1", None)
+    ds_tok = experiment.player_of(experiment.load(world(tmp_path / "ds_tok", '[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "deepseek-chat"\nbase_url = "https://api.deepseek.com/v1"\napi_key_env = "DEEPSEEK_API_KEY"\nmax_tokens = 25000\n')), "none")
+    assert (ds_tok["provider"], ds_tok["cost_basis"], ds_tok["key_env"], ds_tok["max_tokens"]) == ("openai-chat", "unreported", "DEEPSEEK_API_KEY", 25000)
     chain = experiment.player_of(experiment.load(world(tmp_path / "chain", CHAIN)), "ref")
     assert (chain["provider"], chain["cost_basis"], chain["key_env"], chain["transport"], chain["launcher_dir"]) == ("nvidia", "trial", "NVIDIA_API_KEY", "mcp", "players/langchain")
     paid = experiment.player_of(experiment.load(world(tmp_path, '[player]\nconnector = "rig"\nprovider = "openrouter"\nmodel = "deepseek/deepseek-chat"\nallow_paid = true\n')), "ref")
@@ -195,7 +201,7 @@ def play_bin(tmp_path, monkeypatch):
     """A binary whose `play --help` lists the flags the rig launcher passes."""
     b = tmp_path / "bin" / "playtrace"
     b.parent.mkdir()
-    b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --base-url --api-key-env --allow-paid --resume --ask --record'\n")
+    b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --max-tokens --base-url --api-key-env --allow-paid --resume --ask --record'\n")
     b.chmod(b.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setenv("PLAYTRACE_BIN", str(b))
     monkeypatch.delenv("RELAY_CHILD", raising=False)
@@ -240,10 +246,16 @@ def test_a_codex_launcher_that_does_not_pass_the_model_is_refused(tmp_path, play
     assert any("does not pass -m gpt-5" in p for p in got) and any("no PLAYTRACE_MODEL" in p for p in got), got
 
 
-@pytest.mark.parametrize("top", [LOCAL, LOOP, '[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "meta/llama-3.3-70b-instruct"\n'])
+@pytest.mark.parametrize("top", [
+    LOCAL,
+    LOOP,
+    '[player]\nconnector = "rig"\nprovider = "nvidia"\nmodel = "meta/llama-3.3-70b-instruct"\n',
+    '[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "deepseek-chat"\nbase_url = "https://api.deepseek.com/v1"\napi_key_env = "DEEPSEEK_API_KEY"\nmax_tokens = 5000\n',
+])
 def test_a_rig_launcher_is_probed_with_a_fake_play(tmp_path, play_bin, monkeypatch, top):
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
     monkeypatch.setenv("NVIDIA_API_KEY", "k")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "k")
     exp = loaded(tmp_path, top)
     assert exp_gates.launch_problems(exp) == []
     bad_repo(tmp_path, monkeypatch, "players/rig", "run-child.sh", '#!/bin/sh\nexec "$PLAYTRACE_BIN" play --provider x --model y\n')
@@ -300,7 +312,7 @@ def test_player_prints_the_shell_assignments_for_the_relay(tmp_path, capsys):
     m = world(tmp_path, LOOP, "", 'model = "other/model:free"\n')
     assert relay_lib.main(["player", str(m), "ref"]) == 0
     got = dict(l.split("=", 1) for l in capsys.readouterr().out.splitlines())
-    assert got == {"P_CONNECTOR": "rig", "P_MODEL": "other/model:free", "P_PROVIDER": "openrouter", "P_BASEURL": "''", "P_ALLOWPAID": "''", "P_WALL": "''", "P_PTRANSPORT": "api",
+    assert got == {"P_CONNECTOR": "rig", "P_MODEL": "other/model:free", "P_PROVIDER": "openrouter", "P_BASEURL": "''", "P_MAXTOKENS": "''", "P_ALLOWPAID": "''", "P_WALL": "''", "P_PTRANSPORT": "api",
                    "P_LAUNCHER": str(REPO / "players/rig/run-child.sh"), "P_KEYENV": "OPENROUTER_API_KEY"}
     assert relay_lib.main(["player", str(make_world(tmp_path / "x")), "none"]) == 0 and "P_PTRANSPORT=mcp" in capsys.readouterr().out
 

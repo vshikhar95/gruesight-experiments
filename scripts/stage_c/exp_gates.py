@@ -272,11 +272,15 @@ def _player_problems(exp, p):
                 program = "play" if c == "rig" else os.path.join(os.path.dirname(script), "play.py")
                 _fake(fake_bin, 'printf "%s\\n" "$@" > "$FAKE_ARGV"\n')
                 env = {"PLAYTRACE_BIN": fake_bin, "PLAYTRACE_RUN": os.path.join(d, "run"), "PLAYTRACE_PROVIDER": p["provider"], "PLAYTRACE_MAX_COST_USD": "0.5",
-                       "PLAYTRACE_BASE_URL": p["base_url"] or "", "PLAYTRACE_API_KEY_ENV": p["key_env"] or "", "PLAYTRACE_ALLOW_PAID": "1" if p["allow_paid"] else "", "PLAYTRACE_LANGCHAIN_PYTHON": fake_bin}
+                       "PLAYTRACE_MAX_TOKENS": str(p["max_tokens"] or ""), "PLAYTRACE_BASE_URL": p["base_url"] or "", "PLAYTRACE_API_KEY_ENV": p["key_env"] or "",
+                       "PLAYTRACE_ALLOW_PAID": "1" if p["allow_paid"] else "", "PLAYTRACE_LANGCHAIN_PYTHON": fake_bin}
                 rc, got = _probe(d, script, argv, env, model, ["1", "probe", "--output-format", "json"])
-                want_cost = not (c == "rig" and p["provider"] == "nvidia")
+                token_only = p["provider"] == "openai-chat" and bool(p["max_tokens"])
+                want_cost = not (c == "rig" and (p["provider"] == "nvidia" or token_only))
+                cost_arg = "0" if (c == "langchain" and token_only) else "0.5"
                 if rc != 0 or not (_arg(got, program) and _arg(got, "--provider", p["provider"]) and _arg(got, "--model", model)
-                                   and (_arg(got, "--max-cost-usd", "0.5") if want_cost else not _arg(got, "--max-cost-usd"))
+                                   and (_arg(got, "--max-cost-usd", cost_arg) if want_cost else not _arg(got, "--max-cost-usd"))
+                                   and (not p["max_tokens"] or _arg(got, "--max-tokens", str(p["max_tokens"])))
                                    and _arg(got, "--allow-paid") == p["allow_paid"]
                                    and (not p["base_url"] or _arg(got, "--base-url", p["base_url"]))
                                    and (not p["key_env"] or _arg(got, "--api-key-env", p["key_env"]))):
@@ -313,7 +317,7 @@ def _nonempty(path):
 
 def _play_flags_problems(exp):
     """`$BIN play --help` must list every flag the rig launcher passes (the binary the relay will use)."""
-    flags = ["--provider", "--model", "--max-turns", "--max-acts", "--max-cost-usd", "--base-url", "--api-key-env", "--allow-paid", "--resume", "--ask", "--record"]
+    flags = ["--provider", "--model", "--max-turns", "--max-acts", "--max-cost-usd", "--max-tokens", "--base-url", "--api-key-env", "--allow-paid", "--resume", "--ask", "--record"]
     bin = exp_runstore.resolve_bin(exp)
     try:
         r = subprocess.run([bin, "play", "--help"], capture_output=True, text=True, timeout=60)

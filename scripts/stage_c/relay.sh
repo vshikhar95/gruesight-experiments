@@ -235,7 +235,7 @@ session() {
   local RCSHA; RCSHA=$(lib sha "$SCR/run.toml")   # the exact config file the binary is handed
   # who plays this arm: the one resolver (experiment.player_of) says the connector, model, provider and launcher
   local pout; pout=$(lib player "$LEDGER" "$arm") || die "cannot resolve the player of arm $arm"
-  local P_CONNECTOR P_MODEL P_PROVIDER P_BASEURL P_ALLOWPAID P_WALL P_PTRANSPORT P_LAUNCHER P_KEYENV
+  local P_CONNECTOR P_MODEL P_PROVIDER P_BASEURL P_MAXTOKENS P_ALLOWPAID P_WALL P_PTRANSPORT P_LAUNCHER P_KEYENV
   eval "$pout"
   local PLAYER_MODEL=$P_MODEL LAUNCH=${RELAY_CHILD:-$P_LAUNCHER}
   # the older Bash player (players/claude) can run any `playtrace` subcommand: it is a command prefix, not an isolated player, so no experiment runs it
@@ -298,7 +298,7 @@ session() {
   # the player's key (when the provider uses one): its NAME goes in the env, its VALUE on fd 7 from a builtin, so it is never in an argv, a file or a log
   local kv=""; [ -z "$P_KEYENV" ] || { cenv+=(PLAYTRACE_KEY_ENV="$P_KEYENV" PLAYTRACE_KEY_FD=7); kv=${!P_KEYENV:-}; }
   env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" TERM="${TERM:-xterm}" ${TMPDIR:+"TMPDIR=$TMPDIR"} PLAYTRACE_ADAPTER_STDERR="$SCR/adapter-stderr.log" PLAYTRACE_MODEL="$PLAYER_MODEL" \
-    PLAYTRACE_PROVIDER="$P_PROVIDER" PLAYTRACE_BASE_URL="$P_BASEURL" PLAYTRACE_API_KEY_ENV="$P_KEYENV" PLAYTRACE_MAX_COST_USD="$CEIL" PLAYTRACE_ALLOW_PAID="$P_ALLOWPAID" PLAYTRACE_WALL_SECS="$P_WALL" \
+    PLAYTRACE_PROVIDER="$P_PROVIDER" PLAYTRACE_BASE_URL="$P_BASEURL" PLAYTRACE_API_KEY_ENV="$P_KEYENV" PLAYTRACE_MAX_COST_USD="$CEIL" PLAYTRACE_MAX_TOKENS="$P_MAXTOKENS" PLAYTRACE_ALLOW_PAID="$P_ALLOWPAID" PLAYTRACE_WALL_SECS="$P_WALL" \
     PLAYTRACE_WORKSPACE="$PLAYTRACE_WORKSPACE" PLAYTRACE_BIN="$BIN" PLAYTRACE_ROLE=player PLAYTRACE_RUN="$RUN" PLAYTRACE_GAME="$GAME" \
     ${cenv[@]+"${cenv[@]}"} ${ev[@]+"${ev[@]}"} "$LAUNCH" "$tcap" "$P" --output-format json \
     7< <(printf '%s' "$kv") < /dev/null > "$SJ" 2> "$RUN/cycle/claude.err"

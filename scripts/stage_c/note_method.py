@@ -417,7 +417,7 @@ def _provider_env(player, bin, run_dir, kind, decl):
     if player["connector"] not in ("langchain", "rig"):
         return {}
     return {**record, "PLAYTRACE_PROVIDER": player["provider"], "PLAYTRACE_BASE_URL": player["base_url"] or "", "PLAYTRACE_API_KEY_ENV": player["key_env"] or "", "PLAYTRACE_ALLOW_PAID": "1" if player["allow_paid"] else "",
-            "PLAYTRACE_MAX_COST_USD": str(decl["ceiling_usd"])}
+            "PLAYTRACE_MAX_COST_USD": str(decl["ceiling_usd"]), "PLAYTRACE_MAX_TOKENS": str(player["max_tokens"] or "")}
 
 
 def _read_output(path):
