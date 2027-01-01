@@ -29,8 +29,12 @@ Runs on NVIDIA's free API (every Nemotron run) are left out. Section 4.2 of the
 says that, outside the trial use in section 1.2, you may not "distribute or make available to others
 any portion of the API Service or Generated Content". For the current recordings:
 
+One 12-line decision test from Ant Digital's model (`decide-antdigital...jsonl`) is also left out,
+because its provider's terms have not been read.
+
 ```bash
---exclude nemotron --exclude 'decision-model/2026-12-30/(98-walks|decide-pilot|practice-walks)'
+--exclude nemotron --exclude 'decision-model/2026-12-30/(98-walks|decide-pilot|practice-walks)' \
+--exclude decide-antdigital
 ```
 
 ## Replaying a run from the dataset
