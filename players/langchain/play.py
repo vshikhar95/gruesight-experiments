@@ -421,8 +421,9 @@ def main():
                              "max_turns": a.max_turns, "max_cost_usd": a.max_cost_usd, "max_tokens": a.max_tokens, "allow_paid": a.allow_paid, "history_steps": ref.keep, "started": started, "ended": now(), "stop_reason": stop,
                              "totals": t, **({"fresh": True} if a.ask else {}), **info})
     (record / "config.json").write_text(json.dumps({"segments": segments[record]}, indent=1) + "\n")
-    failed = stop.startswith("error") or stop == "tokens_unknown"
-    unknown = stop == "tokens_unknown" or any(s["cost_unknown_requests"] for s in [*before, t]) or (failed and not t["requests"])
+    tokens_unknown = stop == "tokens_unknown" or (a.max_tokens > 0 and any(s.get("token_unknown_requests") for s in [*before, t]))
+    failed = stop.startswith("error") or tokens_unknown
+    unknown = tokens_unknown or any(s["cost_unknown_requests"] for s in [*before, t]) or (failed and not t["requests"])
     out = {"type": "result", "subtype": "error_during_execution" if failed else "error_max_turns" if stop == "max_turns" else "success",
            "total_cost_usd": None if unknown else round(sum(s["cost_usd"] for s in [*before, t]), 9), "num_turns": t["requests"], "stop_reason": stop, "is_error": failed}
     if not a.ask:

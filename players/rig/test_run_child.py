@@ -20,9 +20,9 @@ sys.exit(int(os.environ.get("FAKE_RC", "0")))
 """
 
 
-def seg(stop="model_done", unknown=0, cost=0.01, reported="r/m", used="u/m"):
+def seg(stop="model_done", unknown=0, tok_unknown=0, cost=0.01, reported="r/m", used="u/m"):
     return {"model_requested": "q/m", "model_used": used, "model_reported": reported, "stop_reason": stop,
-            "totals": {"requests": 7, "acts": 3, "input_tokens": 100, "output_tokens": 20, "cost_usd": cost, "cost_unknown_requests": unknown}}
+            "totals": {"requests": 7, "acts": 3, "input_tokens": 100, "output_tokens": 20, "token_unknown_requests": tok_unknown, "cost_usd": cost, "cost_unknown_requests": unknown}}
 
 
 def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 12\n", allow_paid="", base_url="", api_key_env="", max_tokens=""):
@@ -95,8 +95,12 @@ def test_cost_unknown_openrouter_is_null_local_and_nvidia_are_zero(tmp_path):
     out, argv = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(unknown=1, cost=0.0))
     assert out["total_cost_usd"] == 0 and out["is_error"] is False and "--max-cost-usd" not in argv["argv"] and flag(argv, "--max-tokens") == "5000"
     (tmp_path / "run" / "play" / "config.json").unlink()
-    out, _ = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(stop="tokens_unknown", unknown=1, cost=0.0))
+    out, _ = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(stop="tokens_unknown", unknown=1, tok_unknown=1, cost=0.0))
     assert out["is_error"] is True and out["total_cost_usd"] is None
+    # missing token usage fails closed even if the run closed before the token check ran
+    (tmp_path / "run" / "play" / "config.json").unlink()
+    out, _ = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(stop="run_closed", unknown=1, tok_unknown=1, cost=0.0))
+    assert out["is_error"] is True and out["subtype"] == "error_during_execution" and out["total_cost_usd"] is None
 
 
 def test_remote_local_and_custom_nvidia_hosts_are_refused(tmp_path):

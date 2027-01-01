@@ -29,8 +29,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(r["status"], {"error": {"message": "slow down"}})
         calls = [{"id": "call-%d-%d" % (len(body["messages"]), i), "type": "function", "function": {"name": name, "arguments": args if isinstance(args, str) else json.dumps(args)}} for i, (name, args) in enumerate(r.get("calls", []))]
         message = {"role": "assistant", "content": r.get("text"), "reasoning_content": "SECRET THOUGHT", **({"tool_calls": calls} if calls else {})}
-        usage = {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12, **({"cost": r["cost"]} if "cost" in r else {})}
-        out = {"id": "gen-%d" % n, "object": "chat.completion", "created": 0, "model": r.get("model", body["model"]), "usage": usage,
+        usage = None if ("usage" in r and r["usage"] is None) else {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12, **({"cost": r["cost"]} if "cost" in r else {})}
+        out = {"id": "gen-%d" % n, "object": "chat.completion", "created": 0, "model": r.get("model", body["model"]), **({"usage": usage} if usage is not None else {}),
                "choices": [{"index": 0, "finish_reason": "tool_calls" if calls else "stop", "message": message}]}
         if out["model"] is None:
             del out["model"]
