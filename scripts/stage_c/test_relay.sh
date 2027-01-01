@@ -808,6 +808,7 @@ EOF
 # the same, but the server reports a cost for every request: it is recorded, and the dollar ceiling (0.20) stops the session at it, in both players
 "$PY" -I -c 'import json,sys;s=json.load(open(sys.argv[1]));[r.update(cost=0.15) for r in s];json.dump(s,open(sys.argv[2],"w"))' "$T/model18.json" "$T/model18c.json"
 for who in rig langchain; do
+  [ "$who" = rig ] || [ -x "$HERE/.venv-langchain/bin/python" ] || { echo "test_relay: case 18 langchain SKIPPED: no .venv-langchain (make langchain)"; continue; }
   "$PY" -I "$HERE/players/langchain/fake_model.py" "$T/model18c.json" "$T/model18c-$who.log" > "$T/model18c-$who.port" & MODELPID3=$!
   for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$T/model18c-$who.port" ] && break; sleep 0.5; done
   ctl; mkone "oc-$who"
