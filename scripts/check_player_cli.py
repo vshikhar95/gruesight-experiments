@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Does this machine's Claude Code or Codex still work as a playtrace player? Runs the real program through its launcher (players/claude-mcp, players/codex) on the mock
+"""Does this machine's Claude Code or Codex still work as a gruesight player? Runs the real program through its launcher (players/claude-mcp, players/codex) on the mock
 game, against a scripted model on this machine: no login is read, nothing is paid, nothing leaves the machine. A few seconds. Run it before an experiment and after an update.
-usage: scripts/check_player_cli.py claude|codex [--bin playtrace]     exit 0 = every check passed, 1 = one failed, 2 = it could not run
+usage: scripts/check_player_cli.py claude|codex [--bin gruesight]     exit 0 = every check passed, 1 = one failed, 2 = it could not run
 What it checks: the program starts, is offered only the game's tools, plays a step, is told to go on when it stops too early, stops at the goal, and a player that only
 talks ends `player_stuck`. scripts/probe_codex_isolation.py checks what a Codex player could reach besides the game."""
 import argparse
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTED = {"claude": ("2.1.330", "2.1.358"), "codex": ("0.163.0", "0.180.0")}   # the versions this check last passed with (2026-12-30): another one is only worth a look, not a failure
-CLAUDE_TOOLS = {"mcp__playtrace__step", "mcp__playtrace__look", "mcp__playtrace__help", "DeferredToolPlaceholder"}   # the last is Claude Code's own: an empty marker, not a tool
+CLAUDE_TOOLS = {"mcp__gruesight__step", "mcp__gruesight__look", "mcp__gruesight__help", "DeferredToolPlaceholder"}   # the last is Claude Code's own: an empty marker, not a tool
 # every other address goes to a proxy that isn't there, so a program that ignores the scripted model fails instead of reaching a real service
 LOCAL_ONLY = {k: v for p in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY") for k, v in ((p, "http://127.0.0.1:9"), (p.lower(), "http://127.0.0.1:9"))} | {"NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
 GOES_ON = "The run continues: the goal is not reached yet. Keep playing."
@@ -64,16 +64,16 @@ def codex_reply(i, say, q):
     if isinstance(say, str):
         item = {"type": "message", "role": "assistant", "id": "m%d" % i, "content": [{"type": "output_text", "text": say}]}
     elif any(t.get("name") == "exec" for t in q.get("tools", [])):   # code mode: every tool is reached through a script
-        item = {"type": "custom_tool_call", "id": "x%d" % i, "call_id": "c%d" % i, "name": "exec", "input": "text(await tools.mcp__playtrace__step(%s))" % json.dumps(say)}
+        item = {"type": "custom_tool_call", "id": "x%d" % i, "call_id": "c%d" % i, "name": "exec", "input": "text(await tools.mcp__gruesight__step(%s))" % json.dumps(say)}
     else:
-        item = {"type": "function_call", "id": "f%d" % i, "call_id": "c%d" % i, "name": "step", "namespace": "mcp__playtrace", "arguments": json.dumps(say)}
+        item = {"type": "function_call", "id": "f%d" % i, "call_id": "c%d" % i, "name": "step", "namespace": "mcp__gruesight", "arguments": json.dumps(say)}
     usage = {"input_tokens": 1, "input_tokens_details": None, "output_tokens": 1, "output_tokens_details": None, "total_tokens": 2}
     return [("response.created", {"response": {"id": "r%d" % i}}), ("response.output_item.done", {"item": item}), ("response.completed", {"response": {"id": "r%d" % i, "usage": usage}})]
 
 
 def claude_reply(i, say, q):
     text = isinstance(say, str)
-    block = {"type": "text", "text": ""} if text else {"type": "tool_use", "id": "toolu_%d" % i, "name": "mcp__playtrace__step", "input": {}}
+    block = {"type": "text", "text": ""} if text else {"type": "tool_use", "id": "toolu_%d" % i, "name": "mcp__gruesight__step", "input": {}}
     delta = {"type": "text_delta", "text": say} if text else {"type": "input_json_delta", "partial_json": json.dumps(say)}
     message = {"id": "msg_%d" % i, "type": "message", "role": "assistant", "model": q.get("model"), "content": [], "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}
     return [("message_start", {"message": message}), ("content_block_start", {"index": 0, "content_block": block}), ("content_block_delta", {"index": 0, "delta": delta}),
@@ -85,19 +85,19 @@ def play(cli, program, pt, tmp, port, name, store, script):
     d = tmp / name
     for p in ("game/runs", "home/.codex", "bin"):
         (d / p).mkdir(parents=True)
-    (d / "game/playtrace.toml").write_text('adapter = ["python3", %s]\nhash_interval = 30\n' % json.dumps(str(ROOT / "tests/mock_adapter.py")))
+    (d / "game/gruesight.toml").write_text('adapter = ["python3", %s]\nhash_interval = 30\n' % json.dumps(str(ROOT / "tests/mock_adapter.py")))
     (d / "run.toml").write_text('[store]\ngoal = "coin"\n' + store)
-    env = {"PATH": os.environ["PATH"], "HOME": str(d / "home"), "TMPDIR": str(tmp), "USER": "check", **LOCAL_ONLY, "PLAYTRACE_BIN": str(pt), "PLAYTRACE_GAME": str(d / "game")}
+    env = {"PATH": os.environ["PATH"], "HOME": str(d / "home"), "TMPDIR": str(tmp), "USER": "check", **LOCAL_ONLY, "GRUESIGHT_BIN": str(pt), "GRUESIGHT_GAME": str(d / "game")}
     r = subprocess.run([str(pt), "new", str(d / "game"), "--config", str(d / "run.toml")], cwd=d, env=env, capture_output=True, text=True)
     if r.returncode:
         raise SystemExit("check_player_cli: no run: " + r.stderr)
     run = d / next(line for line in r.stdout.splitlines() if line.startswith("run "))[4:]
     subprocess.run([str(pt), "daemon", "start", str(run), "--game", str(d / "game")], env=env, check=True, capture_output=True)
-    env.update(PLAYTRACE_RUN=str(run), PLAYTRACE_ROLE="player")
+    env.update(GRUESIGHT_RUN=str(run), GRUESIGHT_ROLE="player")
     Model.script, Model.asked = script, []
     url = "http://127.0.0.1:%d" % port
     if cli == "claude":
-        env.update(ANTHROPIC_BASE_URL=url, ANTHROPIC_API_KEY="none", PLAYTRACE_MODEL="claude-haiku-5-5", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+        env.update(ANTHROPIC_BASE_URL=url, ANTHROPIC_API_KEY="none", GRUESIGHT_MODEL="claude-haiku-5-5", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
         argv = ["bash", str(ROOT / "players/claude-mcp/run-child.sh"), "40", "Play.", "--output-format", "stream-json", "--verbose"]
     else:
         # the launcher's `codex` is the real one with the scripted model as its provider (after `exec`: 0.163 ignores a provider given before it); its login is an empty file made here
@@ -121,13 +121,13 @@ def play(cli, program, pt, tmp, port, name, store, script):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cli", choices=sorted(TESTED))
-    ap.add_argument("--bin", default=os.environ.get("PLAYTRACE_BIN") or shutil.which("playtrace") or str(ROOT.parent / "playtrace/target/release/playtrace"), help="the playtrace binary of the experiment")
+    ap.add_argument("--bin", default=os.environ.get("GRUESIGHT_BIN") or shutil.which("gruesight") or str(ROOT.parent / "gruesight/target/release/gruesight"), help="the gruesight binary of the experiment")
     a = ap.parse_args()
     program, pt = shutil.which(a.cli), Path(a.bin).resolve()
     if not program or not os.access(pt, os.X_OK):
         print("check_player_cli: no %s" % (a.cli if not program else pt), file=sys.stderr)
         return 2
-    tmp = Path(tempfile.mkdtemp(prefix="playtrace-check.")).resolve()
+    tmp = Path(tempfile.mkdtemp(prefix="gruesight-check.")).resolve()
     server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:

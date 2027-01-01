@@ -1,4 +1,4 @@
-"""run-child.sh end to end: the real LangChain loop against a scripted model server (fake_model.py) and a fake `playtrace` whose game closes after BUDGET steps.
+"""run-child.sh end to end: the real LangChain loop against a scripted model server (fake_model.py) and a fake `gruesight` whose game closes after BUDGET steps.
 Skipped without the player's environment: `make langchain` builds it, `make test-langchain` runs this file."""
 import json
 import os
@@ -13,7 +13,7 @@ PY = HERE.parents[1] / ".venv-langchain" / "bin" / "python"
 needs_langchain = pytest.mark.skipif(not PY.exists(), reason="no .venv-langchain (make langchain)")
 FAKE = """#!%s
 import json, os, sys, time
-run, cmd, role = os.environ["PLAYTRACE_RUN"], sys.argv[1], os.environ.get("PLAYTRACE_ROLE")
+run, cmd, role = os.environ["GRUESIGHT_RUN"], sys.argv[1], os.environ.get("GRUESIGHT_ROLE")
 if cmd == "prompt":
     print(json.dumps({"template_id": "t", "system": "SYSTEM", "user": "", "flags": sys.argv[2:]}))
 elif cmd == "resume-prompt":
@@ -29,11 +29,11 @@ elif cmd == "mcp":
         q = json.loads(line)
         if "id" not in q: continue
         if q["method"] == "initialize":
-            r = {"protocolVersion": q["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "playtrace", "version": "1"}, "instructions": "RETRY RULE"}
+            r = {"protocolVersion": q["params"]["protocolVersion"], "capabilities": {"tools": {}}, "serverInfo": {"name": "gruesight", "version": "1"}, "instructions": "RETRY RULE"}
         elif q["method"] == "tools/list" and role == "reflect":
             r = {"tools": [{"name": "save_note", "description": "Note", "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}}]}
         elif q["method"] == "tools/call" and q["params"]["name"] == "save_note":
-            r = {"content": [{"type": "text", "text": "noted abc"}], "_meta": {"playtrace/envelope": {"tool": "save_note", "ok": True, "closed": True}}}
+            r = {"content": [{"type": "text", "text": "noted abc"}], "_meta": {"gruesight/envelope": {"tool": "save_note", "ok": True, "closed": True}}}
         elif q["method"] == "tools/list":
             r = {"tools": [{"name": "step", "description": "Advance", "inputSchema": schema}, {"name": "look", "description": "Look", "inputSchema": {"type": "object", "properties": {}}}]}
         else:
@@ -42,7 +42,7 @@ elif cmd == "mcp":
             if name == "step" and not err: steps += 1
             if action.startswith("slow"): time.sleep(0.3)
             env = {"tool": name, "ok": not err, "closed": steps >= budget, "error": {"code": "usage"} if err else None}
-            r = {"content": [{"type": "text", "text": "%%s %%s: step %%d" %% (name, action, steps)}], "isError": err, "_meta": {"playtrace/envelope": env}}
+            r = {"content": [{"type": "text", "text": "%%s %%s: step %%d" %% (name, action, steps)}], "isError": err, "_meta": {"gruesight/envelope": env}}
         print(json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": r}), flush=True)
 """ % sys.executable
 STEP = {"calls": [["step", {"action": "hold right 5"}]]}
@@ -57,7 +57,7 @@ def launch(tmp_path, script, budget=3, turns=20, provider="local", model="m1", r
     (run / "cycle").mkdir(parents=True, exist_ok=True)
     for name, text in (("budget", str(budget)), ("resumes", str(resumes)), ("config.toml", config), ("run.id", "r1\n")):
         (run / name).write_text(text)
-    fake = tmp_path / "playtrace"
+    fake = tmp_path / "gruesight"
     fake.write_text(FAKE)
     fake.chmod(0o755)
     (tmp_path / "script.json").write_text(json.dumps(script))
@@ -66,21 +66,21 @@ def launch(tmp_path, script, budget=3, turns=20, provider="local", model="m1", r
     server = subprocess.Popen([sys.executable, str(HERE / "fake_model.py"), str(tmp_path / "script.json"), str(log)], stdout=subprocess.PIPE, text=True)
     try:
         url = "http://127.0.0.1:%s/v1" % server.stdout.readline().strip()
-        e = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": model, "PLAYTRACE_PROVIDER": provider, "PLAYTRACE_BASE_URL": url,
-             "PLAYTRACE_MAX_COST_USD": "0.5", **env}
+        e = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "GRUESIGHT_BIN": str(fake), "GRUESIGHT_RUN": str(run), "GRUESIGHT_MODEL": model, "GRUESIGHT_PROVIDER": provider, "GRUESIGHT_BASE_URL": url,
+             "GRUESIGHT_MAX_COST_USD": "0.5", **env}
         p = subprocess.run(["bash", "-c", 'exec "$@" 7< <(printf %s "$0")', key, str(HERE / "run-child.sh"), str(turns), prompt, "--output-format", "json", *after], env=e, capture_output=True, text=True, timeout=120)
     finally:
         server.kill()
         server.wait()
     assert p.returncode == rc, p.stderr
     out = json.loads(p.stdout)
-    out["stderr"] = (Path(env["PLAYTRACE_RECORD"]) / "play.err" if after or "RUN_MODE" in env else run / "cycle/play.err").read_text()
+    out["stderr"] = (Path(env["GRUESIGHT_RECORD"]) / "play.err" if after or "RUN_MODE" in env else run / "cycle/play.err").read_text()
     return out, run, rows(log) if log.exists() else []
 
 
 @needs_langchain
 def test_a_run_to_the_budget_and_its_record(tmp_path):
-    out, run, sent = launch(tmp_path, [{"text": "Looking.", "calls": [["look", {}]]}, STEP], PLAYTRACE_NOTEBOOK="/nb", PLAYTRACE_MEMORY_WRITE="off")
+    out, run, sent = launch(tmp_path, [{"text": "Looking.", "calls": [["look", {}]]}, STEP], GRUESIGHT_NOTEBOOK="/nb", GRUESIGHT_MEMORY_WRITE="off")
     assert (out["subtype"], out["stop_reason"], out["num_turns"], out["total_cost_usd"], out["is_error"]) == ("success", "run_closed", 4, 0, False), out
     assert out["modelUsage"] == {"m1": {"inputTokens": 40, "outputTokens": 8}}
     # what the model is sent: our two texts, the server's tools as they are, and nothing of LangChain's own
@@ -142,28 +142,28 @@ def test_a_busy_provider_is_tried_again_and_a_refusal_is_not(tmp_path):
 @needs_langchain
 def test_the_money_and_the_key(tmp_path):
     paid = [{**STEP, "cost": 0.3}]
-    out, run, sent = launch(tmp_path / "paid", paid, budget=9, provider="openrouter", model="x:free", key="not-a-real-key", PLAYTRACE_KEY_ENV="OPENROUTER_API_KEY", PLAYTRACE_KEY_FD="7")
+    out, run, sent = launch(tmp_path / "paid", paid, budget=9, provider="openrouter", model="x:free", key="not-a-real-key", GRUESIGHT_KEY_ENV="OPENROUTER_API_KEY", GRUESIGHT_KEY_FD="7")
     assert (out["stop_reason"], out["total_cost_usd"]) == ("max_cost", 0.6) and sent[0]["auth"] == "Bearer not-a-real-key" and sent[0]["body"]["usage"] == {"include": True}
     assert not any("not-a-real-key" in p.read_text() for p in run.rglob("*") if p.is_file()), "the key is in no file, nor in the server's environment"
     k = {"OPENROUTER_API_KEY": "k"}
     assert launch(tmp_path / "unknown", [STEP], provider="openrouter", model="x:free", **k)[0]["total_cost_usd"] is None, "a cost the provider did not report is unknown, not 0"
-    out, _, sent = launch(tmp_path / "paidany", paid, budget=9, provider="openrouter", model="qwen/qwen3-coder", PLAYTRACE_ALLOW_PAID="1", **k)
+    out, _, sent = launch(tmp_path / "paidany", paid, budget=9, provider="openrouter", model="qwen/qwen3-coder", GRUESIGHT_ALLOW_PAID="1", **k)
     assert (out["stop_reason"], out["total_cost_usd"], len(sent)) == ("max_cost", 0.6, 2)
-    out, _, sent = launch(tmp_path / "paidunknown", [STEP], budget=9, provider="openrouter", model="qwen/qwen3-coder", PLAYTRACE_ALLOW_PAID="1", **k)
+    out, _, sent = launch(tmp_path / "paidunknown", [STEP], budget=9, provider="openrouter", model="qwen/qwen3-coder", GRUESIGHT_ALLOW_PAID="1", **k)
     assert (out["stop_reason"], out["total_cost_usd"], len(sent)) == ("cost_unknown", None, 1), "a paid run stops immediately when cost is omitted"
-    for name, model, env, why in (("nokey", "x:free", {}, "OPENROUTER_API_KEY is not set"), ("notfree", "x", k, "not a `:free` model"), ("nocap", "x", {**k, "PLAYTRACE_ALLOW_PAID": "1", "PLAYTRACE_MAX_COST_USD": "0"}, "--max-cost-usd")):
+    for name, model, env, why in (("nokey", "x:free", {}, "OPENROUTER_API_KEY is not set"), ("notfree", "x", k, "not a `:free` model"), ("nocap", "x", {**k, "GRUESIGHT_ALLOW_PAID": "1", "GRUESIGHT_MAX_COST_USD": "0"}, "--max-cost-usd")):
         out, _, sent = launch(tmp_path / name, paid, provider="openrouter", model=model, **env)
         assert out["is_error"] and out["total_cost_usd"] is None and sent == [] and why in out["stderr"], out
     # generic openai-chat with custom key over fd 7 works and fails closed on unknown cost
-    out, _, sent = launch(tmp_path / "ds_paid", paid, budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", PLAYTRACE_KEY_ENV="DEEPSEEK_API_KEY", PLAYTRACE_KEY_FD="7")
+    out, _, sent = launch(tmp_path / "ds_paid", paid, budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7")
     assert (out["stop_reason"], out["total_cost_usd"]) == ("max_cost", 0.6) and sent[0]["auth"] == "Bearer ds-secret"
-    out, _, sent = launch(tmp_path / "ds_unknown", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", PLAYTRACE_KEY_ENV="DEEPSEEK_API_KEY", PLAYTRACE_KEY_FD="7")
+    out, _, sent = launch(tmp_path / "ds_unknown", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7")
     assert (out["stop_reason"], out["total_cost_usd"], len(sent)) == ("cost_unknown", None, 1)
-    # openai-chat with PLAYTRACE_MAX_TOKENS works without usage.cost and stops cleanly at max_tokens
-    out, _, sent = launch(tmp_path / "ds_tok", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", PLAYTRACE_KEY_ENV="DEEPSEEK_API_KEY", PLAYTRACE_KEY_FD="7", PLAYTRACE_MAX_TOKENS="20")
+    # openai-chat with GRUESIGHT_MAX_TOKENS works without usage.cost and stops cleanly at max_tokens
+    out, _, sent = launch(tmp_path / "ds_tok", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="20")
     assert (out["stop_reason"], out["total_cost_usd"], out["is_error"], len(sent)) == ("max_tokens", 0, False, 2)
     # missing token usage fails closed even if the tool call closes the run on that turn
-    out, _, sent = launch(tmp_path / "ds_tok_unknown", [{**STEP, "usage": None}], budget=1, provider="openai-chat", model="deepseek-chat", key="ds-secret", PLAYTRACE_KEY_ENV="DEEPSEEK_API_KEY", PLAYTRACE_KEY_FD="7", PLAYTRACE_MAX_TOKENS="20")
+    out, _, sent = launch(tmp_path / "ds_tok_unknown", [{**STEP, "usage": None}], budget=1, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="20")
     assert (out["stop_reason"], out["subtype"], out["total_cost_usd"], out["is_error"], len(sent)) == ("run_closed", "error_during_execution", None, True, 1)
 
 
@@ -178,7 +178,7 @@ def test_after_the_run_the_session_goes_on_or_a_fresh_question_is_asked(tmp_path
     script = [{"text": "I try.", "calls": [["step", {"action": a}] for a in "abc"]}, {"when": "What did you learn", "text": "This.", "calls": [["save_note", {"text": "jump"}]]}, {"when": "noted abc", "text": "Done."},
               {"when": "One question", "text": "42"}]
     out, run, played = launch(tmp_path, script, budget=2)
-    note = {"after": ("--resume", out["session_id"]), "PLAYTRACE_ROLE": "reflect", "PLAYTRACE_RECORD": str(run / "cycle/note"), "prompt": "What did you learn?"}
+    note = {"after": ("--resume", out["session_id"]), "GRUESIGHT_ROLE": "reflect", "GRUESIGHT_RECORD": str(run / "cycle/note"), "prompt": "What did you learn?"}
     got, _, sent = launch(tmp_path, script, turns=6, **note)
     assert (got["subtype"], got["num_turns"], got["session_id"], got["modelUsage"]["m1"]["inputTokens"]) == ("success", 2, out["session_id"], 20), "a note on the closed run does not end the call"
     body, m = sent[0]["body"], sent[0]["body"]["messages"]
@@ -186,9 +186,9 @@ def test_after_the_run_the_session_goes_on_or_a_fresh_question_is_asked(tmp_path
     assert "the session is over" in json.dumps(m[5]) and m[6]["content"] == "What did you learn?" and [t["function"]["name"] for t in body["tools"]] == ["save_note"]
     assert [[c["name"] for c in l["calls"]] for l in rows(run / "cycle/note/log.jsonl")] == [["save_note"], []] and len(rows(run / "play/log.jsonl")) == 1
     # a probe after the note method continues from where that ended, and asks a fresh question with no tools and nothing of the run
-    _, _, sent = launch(tmp_path, script, **{**note, "PLAYTRACE_RECORD": str(run / "cycle/probe"), "prompt": "One question"})
+    _, _, sent = launch(tmp_path, script, **{**note, "GRUESIGHT_RECORD": str(run / "cycle/probe"), "prompt": "One question"})
     assert [x["role"] for x in sent[0]["body"]["messages"]][7:] == ["assistant", "tool", "assistant", "user"]
-    got, _, sent = launch(tmp_path, script, prompt="One question", RUN_MODE="writer", PLAYTRACE_RECORD=str(run / "cycle/ask"))
+    got, _, sent = launch(tmp_path, script, prompt="One question", RUN_MODE="writer", GRUESIGHT_RECORD=str(run / "cycle/ask"))
     assert got["result"] == "42" and "session_id" not in got and sent[0]["body"]["messages"] == [{"role": "user", "content": "One question"}] and "tools" not in sent[0]["body"]
     got, _, sent = launch(tmp_path, script, rc=1, **{**note, "after": ("--resume", "langchain-other")})
     assert got["is_error"] and got["total_cost_usd"] is None and sent == [] and "not this run's session" in got["stderr"]
@@ -198,20 +198,20 @@ def test_after_the_run_the_session_goes_on_or_a_fresh_question_is_asked(tmp_path
 def test_a_resumed_total_is_cumulative_and_needs_kept_replies(tmp_path):
     k = {"OPENROUTER_API_KEY": "k", "provider": "openrouter", "model": "x:free"}
     out, run, _ = launch(tmp_path, [{**STEP, "cost": 0.1}], budget=2, **k)
-    note = {"after": ("--resume", out["session_id"]), "PLAYTRACE_ROLE": "reflect", "PLAYTRACE_RECORD": str(run / "cycle/note")}
+    note = {"after": ("--resume", out["session_id"]), "GRUESIGHT_ROLE": "reflect", "GRUESIGHT_RECORD": str(run / "cycle/note")}
     assert (out["total_cost_usd"], launch(tmp_path, [{"text": "Nothing.", "cost": 0.1}], **note, **k)[0]["total_cost_usd"]) == (0.2, 0.3)
     # a fresh question into the same folder is no part of the session: not of its cost, not of its conversation
-    ask = launch(tmp_path, [{"text": "FRESH", "cost": 0.1}], RUN_MODE="writer", PLAYTRACE_RECORD=str(run / "cycle/note"), prompt="Aside?", **k)[0]
+    ask = launch(tmp_path, [{"text": "FRESH", "cost": 0.1}], RUN_MODE="writer", GRUESIGHT_RECORD=str(run / "cycle/note"), prompt="Aside?", **k)[0]
     got, _, sent = launch(tmp_path, [{"text": "Nothing.", "cost": 0.1}], **note, **k)
     assert (ask["total_cost_usd"], got["total_cost_usd"]) == (0.1, 0.4) and not any(w in json.dumps(sent[0]["body"]) for w in ("FRESH", "Aside?"))
     # a run made until 2026-12-29 could be told not to keep the replies
     t = run / "play/transcript.jsonl"
     t.write_text("".join(json.dumps(m) + "\n" for m in rows(t) if m["role"] != "assistant"))
-    assert "replies not kept" in launch(tmp_path, [STEP], rc=1, **{**note, "after": ("--resume", out["session_id"]), "PLAYTRACE_RECORD": str(run / "cycle/note")})[0]["stderr"]
+    assert "replies not kept" in launch(tmp_path, [STEP], rc=1, **{**note, "after": ("--resume", out["session_id"]), "GRUESIGHT_RECORD": str(run / "cycle/note")})[0]["stderr"]
 
 
 def test_a_missing_environment_is_said_before_anything_runs(tmp_path):
-    env = {"PATH": os.environ["PATH"], "PLAYTRACE_BIN": sys.executable, "PLAYTRACE_RUN": str(tmp_path), "PLAYTRACE_MODEL": "m", "PLAYTRACE_PROVIDER": "local", "PLAYTRACE_MAX_COST_USD": "1",
-           "PLAYTRACE_LANGCHAIN_PYTHON": str(tmp_path / "none")}
+    env = {"PATH": os.environ["PATH"], "GRUESIGHT_BIN": sys.executable, "GRUESIGHT_RUN": str(tmp_path), "GRUESIGHT_MODEL": "m", "GRUESIGHT_PROVIDER": "local", "GRUESIGHT_MAX_COST_USD": "1",
+           "GRUESIGHT_LANGCHAIN_PYTHON": str(tmp_path / "none")}
     p = subprocess.run([str(HERE / "run-child.sh"), "1", "Play."], env=env, capture_output=True, text=True)
     assert p.returncode == 2 and "make langchain" in p.stderr and p.stdout == ""

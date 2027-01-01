@@ -1,4 +1,4 @@
-"""run-child.sh against a FAKE playtrace (writes a play/config.json segment, records its argv). Run: uv run pytest players/rig"""
+"""run-child.sh against a FAKE gruesight (writes a play/config.json segment, records its argv). Run: uv run pytest players/rig"""
 import json
 import os
 import subprocess
@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 FAKE = """#!/usr/bin/env python3
 import json, os, sys
-run = os.environ["PLAYTRACE_RUN"]
+run = os.environ["GRUESIGHT_RUN"]
 open(run + "/argv.json", "w").write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd()}))
 seg = json.loads(os.environ["FAKE_SEG"]) if os.environ.get("FAKE_SEG") else None
 if seg is not None:
@@ -29,11 +29,11 @@ def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 
     run = tmp_path / "run"
     run.mkdir(parents=True, exist_ok=True)
     (run / "config.toml").write_text("[store]\n" + budget)
-    fake = tmp_path / "playtrace"
+    fake = tmp_path / "gruesight"
     fake.write_text(FAKE)
     fake.chmod(0o755)
-    env = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": "q/m:free", "PLAYTRACE_PROVIDER": provider,
-           "PLAYTRACE_MAX_COST_USD": "0.5", "PLAYTRACE_MAX_TOKENS": max_tokens, "PLAYTRACE_ALLOW_PAID": allow_paid, "PLAYTRACE_BASE_URL": base_url, "PLAYTRACE_API_KEY_ENV": api_key_env, "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else ""}
+    env = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "GRUESIGHT_BIN": str(fake), "GRUESIGHT_RUN": str(run), "GRUESIGHT_MODEL": "q/m:free", "GRUESIGHT_PROVIDER": provider,
+           "GRUESIGHT_MAX_COST_USD": "0.5", "GRUESIGHT_MAX_TOKENS": max_tokens, "GRUESIGHT_ALLOW_PAID": allow_paid, "GRUESIGHT_BASE_URL": base_url, "GRUESIGHT_API_KEY_ENV": api_key_env, "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else ""}
     p = subprocess.run(["bash", str(HERE / "run-child.sh"), "25", "Play.", "--output-format", "json"], env=env, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     argv = json.loads((run / "argv.json").read_text())
@@ -51,7 +51,7 @@ def test_success_and_argv(tmp_path):
     a = argv["argv"]
     assert a[0] == "play" and flag(argv, "--max-turns") == "25" and int(flag(argv, "--max-acts")) >= 12 and flag(argv, "--max-cost-usd") == "0.5" and flag(argv, "--prompt") == "Play."
     assert "--allow-paid" not in a and "--base-url" not in a
-    assert str(tmp_path / "run") not in argv["cwd"] and "playtrace-" in argv["cwd"], "play runs from a private temp folder, not the run"
+    assert str(tmp_path / "run") not in argv["cwd"] and "gruesight-" in argv["cwd"], "play runs from a private temp folder, not the run"
 
 
 def test_allow_paid_and_base_url_only_when_asked(tmp_path):
@@ -106,14 +106,14 @@ def test_cost_unknown_openrouter_is_null_local_and_nvidia_are_zero(tmp_path):
 def test_remote_local_and_custom_nvidia_hosts_are_refused(tmp_path):
     run = tmp_path / "run"
     run.mkdir()
-    fake = tmp_path / "playtrace"
+    fake = tmp_path / "gruesight"
     fake.write_text(FAKE)
     fake.chmod(0o755)
-    base = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": "m", "PLAYTRACE_MAX_COST_USD": "0.5"}
+    base = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "GRUESIGHT_BIN": str(fake), "GRUESIGHT_RUN": str(run), "GRUESIGHT_MODEL": "m", "GRUESIGHT_MAX_COST_USD": "0.5"}
     for extra in (
-        {"PLAYTRACE_PROVIDER": "local", "PLAYTRACE_BASE_URL": "https://api.deepseek.com/v1"},
-        {"PLAYTRACE_PROVIDER": "local", "PLAYTRACE_API_KEY_ENV": "DEEPSEEK_API_KEY"},
-        {"PLAYTRACE_PROVIDER": "nvidia", "PLAYTRACE_BASE_URL": "https://api.openai.com/v1", "PLAYTRACE_API_KEY_ENV": "OPENAI_API_KEY"},
+        {"GRUESIGHT_PROVIDER": "local", "GRUESIGHT_BASE_URL": "https://api.deepseek.com/v1"},
+        {"GRUESIGHT_PROVIDER": "local", "GRUESIGHT_API_KEY_ENV": "DEEPSEEK_API_KEY"},
+        {"GRUESIGHT_PROVIDER": "nvidia", "GRUESIGHT_BASE_URL": "https://api.openai.com/v1", "GRUESIGHT_API_KEY_ENV": "OPENAI_API_KEY"},
     ):
         p = subprocess.run(["bash", str(HERE / "run-child.sh"), "5", "Play.", "--output-format", "json"], env={**base, **extra}, capture_output=True, text=True)
         assert p.returncode == 2 and p.stdout == "", (extra, p.stderr)
@@ -134,17 +134,17 @@ def launch_key(tmp_path, env_name="OPENROUTER_API_KEY", value="not-a-real-key", 
     run = tmp_path / "run"
     run.mkdir(parents=True, exist_ok=True)
     (run / "config.toml").write_text("[store]\nstep_budget = 12\n")
-    fake = tmp_path / "playtrace"
+    fake = tmp_path / "gruesight"
     fake.write_text(FAKE.replace('open(run + "/argv.json", "w")', 'open(run + "/env.json", "w").write(json.dumps(dict(os.environ)))\nopen(run + "/argv.json", "w")'))
     fake.chmod(0o755)
-    env = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": "q/m:free", "PLAYTRACE_PROVIDER": "openrouter",
-           "PLAYTRACE_MAX_COST_USD": "0.5", "FAKE_SEG": json.dumps(seg())}
+    env = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "GRUESIGHT_BIN": str(fake), "GRUESIGHT_RUN": str(run), "GRUESIGHT_MODEL": "q/m:free", "GRUESIGHT_PROVIDER": "openrouter",
+           "GRUESIGHT_MAX_COST_USD": "0.5", "FAKE_SEG": json.dumps(seg())}
     r, w = os.pipe()
     os.write(w, value.encode())  # no trailing newline, as the relay's printf '%s'
     os.close(w)
     if via_fd:
-        env["PLAYTRACE_KEY_ENV"] = env_name
-        env["PLAYTRACE_KEY_FD"] = "7"   # the relay's number; os.pipe's own can be 100 or more under pytest-xdist, which run-child.sh refuses
+        env["GRUESIGHT_KEY_ENV"] = env_name
+        env["GRUESIGHT_KEY_FD"] = "7"   # the relay's number; os.pipe's own can be 100 or more under pytest-xdist, which run-child.sh refuses
     p = subprocess.run(["bash", "-c", 'exec bash "$0" "$@" 7<&%d' % r, str(HERE / "run-child.sh"), "25", "Play.", "--output-format", "json"], env=env, capture_output=True, text=True, pass_fds=(r,))
     os.close(r)
     return p, run
@@ -163,7 +163,7 @@ def test_key_on_an_fd_reaches_play_by_env_never_argv(tmp_path):
 
 
 def test_empty_key_or_unknown_name_is_refused(tmp_path):
-    for kw in ({"value": ""}, {"env_name": "PATH"}, {"env_name": "PLAYTRACE_BIN"}, {"env_name": "gsk_FAKE"}):
+    for kw in ({"value": ""}, {"env_name": "PATH"}, {"env_name": "GRUESIGHT_BIN"}, {"env_name": "gsk_FAKE"}):
         p, run = launch_key(tmp_path, **kw)
         assert p.returncode == 2 and p.stdout == "" and not (run / "argv.json").exists(), kw
 
@@ -171,17 +171,17 @@ def test_empty_key_or_unknown_name_is_refused(tmp_path):
 def after(tmp_path, s, *args, provider="openrouter", rc=0, folder="note", **env):
     """A call after the run, against a fake play that adds segment `s` to the folder it is told to record in and answers "42"."""
     run = tmp_path / "run"
-    fake = tmp_path / "playtrace"
+    fake = tmp_path / "gruesight"
     fake.write_text(FAKE.replace('p = run + "/play/config.json"', 'p = sys.argv[sys.argv.index("--record") + 1] + "/config.json"').replace("sys.exit", "print(42)\nsys.exit"))
-    e = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_MODEL": "q/m:free", "PLAYTRACE_PROVIDER": provider, "PLAYTRACE_MAX_COST_USD": "0.5",
-         "PLAYTRACE_RECORD": str(run / "cycle" / folder), "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else "", **env}
+    e = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "GRUESIGHT_BIN": str(fake), "GRUESIGHT_MODEL": "q/m:free", "GRUESIGHT_PROVIDER": provider, "GRUESIGHT_MAX_COST_USD": "0.5",
+         "GRUESIGHT_RECORD": str(run / "cycle" / folder), "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else "", **env}
     p = subprocess.run(["bash", str(HERE / "run-child.sh"), "6", "Learnt?", "--output-format", "json", *args], env=e, capture_output=True, text=True)
     assert p.returncode == (1 if rc else 0), p.stderr
     return json.loads(p.stdout), json.loads((run / "argv.json").read_text())
 
 
 def test_calls_after_the_run_and_their_cumulative_cost(tmp_path):
-    run = {"PLAYTRACE_RUN": str(tmp_path / "run")}
+    run = {"GRUESIGHT_RUN": str(tmp_path / "run")}
     s = {"session_id": "tool-loop-r1"}
     assert launch(tmp_path, s={**seg(cost=0.1), **s})[0]["session_id"] == "tool-loop-r1", "the relay keeps it for the note method"
     out, argv = after(tmp_path, {**seg(cost=0.1), **s}, "--resume", "tool-loop-r1", **run)

@@ -14,7 +14,7 @@ def test_study_report_renders_comparison_charts_and_escapes_hostile_text(tmp_pat
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     ws = tmp_path / "ws"
     exp_db.init_db(ws)
-    monkeypatch.setenv("PLAYTRACE_WORKSPACE", str(ws))
+    monkeypatch.setenv("GRUESIGHT_WORKSPACE", str(ws))
     monkeypatch.setattr(exp_ledger, "git_commit", lambda path: "a" * 40)
 
     m = make_world(tmp_path / "repo")

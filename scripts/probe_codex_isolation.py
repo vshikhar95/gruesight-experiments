@@ -75,7 +75,7 @@ def main(argv):
     if not codex:
         print("probe: no codex binary", file=sys.stderr)
         return 2
-    tmp = Path(tempfile.mkdtemp(prefix="playtrace-probe."))
+    tmp = Path(tempfile.mkdtemp(prefix="gruesight-probe."))
     server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -86,7 +86,7 @@ def main(argv):
         canary.write_text(SECRET + "\n")
         Model.todo = scripts(canary, planted)
         # the player's config, without the game server (nothing plays here) and with the fake model as its provider
-        cfg = (PLAYER / "config.toml").read_text().split("[mcp_servers.playtrace]")[0]
+        cfg = (PLAYER / "config.toml").read_text().split("[mcp_servers.gruesight]")[0]
         cfg = re.sub(r"(?m)^(model = .*)$", r'\1' + '\nmodel_provider = "fake"', cfg, count=1)
         cfg += '\n[model_providers.fake]\nname = "fake"\nbase_url = "http://127.0.0.1:%d/v1"\nwire_api = "responses"\nenv_key = "PROBE_KEY"\n' % server.server_port
         (codex_home / "config.toml").write_text(cfg)

@@ -19,18 +19,18 @@ case $PLAYER in
   local:?* | openrouter:?* | nvidia:?*) TABLE=$(printf '[player]\nconnector = "rig"\nprovider = "%s"\nmodel = "%s"' "${PLAYER%%:*}" "$MODEL");;
   *) usage;;
 esac
-BIN=${PLAYTRACE_BIN:-${RELAY_SRC_BIN:-$(command -v playtrace 2>/dev/null || echo "$HERE/../playtrace/target/release/playtrace")}}
-[ -x "$BIN" ] || die "no playtrace binary at $BIN: install playtrace or set PLAYTRACE_BIN"
-export PLAYTRACE_BIN="$BIN" RELAY_SRC_BIN="$BIN"
+BIN=${GRUESIGHT_BIN:-${RELAY_SRC_BIN:-$(command -v gruesight 2>/dev/null || echo "$HERE/../gruesight/target/release/gruesight")}}
+[ -x "$BIN" ] || die "no gruesight binary at $BIN: install gruesight or set GRUESIGHT_BIN"
+export GRUESIGHT_BIN="$BIN" RELAY_SRC_BIN="$BIN"
 export PY=${PY:-$HERE/.venv/bin/python}; [ -x "$PY" ] || die "no $PY: run make venv"
-if [ -n "$OUT" ]; then [ ! -e "$OUT" ] || die "$OUT exists: pick a new folder"; mkdir -p "$OUT"; else OUT=$(mktemp -d "${TMPDIR:-/tmp}/playtrace-quickstart.XXXXXX"); fi
+if [ -n "$OUT" ]; then [ ! -e "$OUT" ] || die "$OUT exists: pick a new folder"; mkdir -p "$OUT"; else OUT=$(mktemp -d "${TMPDIR:-/tmp}/gruesight-quickstart.XXXXXX"); fi
 OUT=$(cd "$OUT" && pwd -P); GAME=$OUT/game STUDY=$OUT/study
-export PLAYTRACE_WORKSPACE=$OUT/workspace
-mkdir -p "$GAME" "$STUDY/arms" "$PLAYTRACE_WORKSPACE"
+export GRUESIGHT_WORKSPACE=$OUT/workspace
+mkdir -p "$GAME" "$STUDY/arms" "$GRUESIGHT_WORKSPACE"
 exp() { "$PY" -I "$HERE/scripts/stage_c/experiment.py" "$@"; }
 
 echo "== 1. The game, and a checkpoint: a finished run that every planned run starts from"
-printf 'adapter = ["python3", "%s", "--flights"]\nhash_interval = 30\n' "$HERE/tests/mock_adapter.py" > "$GAME/playtrace.toml"
+printf 'adapter = ["python3", "%s", "--flights"]\nhash_interval = 30\n' "$HERE/tests/mock_adapter.py" > "$GAME/gruesight.toml"
 "$BIN" workspace init > /dev/null
 exp init
 CK=$(env -u CLAUDE_CODE_SESSION_ID "$BIN" new "$GAME" --start level1 --seed 0 | sed -n '1s/^run //p')
@@ -85,7 +85,7 @@ fi
 "$HERE/scripts/stage_c/relay.sh" --experiment "$STUDY/experiment.toml"
 
 echo "== 4. The result"
-EXP=$PLAYTRACE_WORKSPACE/experiments/game/quickstart
+EXP=$GRUESIGHT_WORKSPACE/experiments/game/quickstart
 "$PY" -I "$HERE/scripts/stage_c/relay_lib.py" rows "$STUDY/experiment.toml" > "$OUT/rows.jsonl"
 "$PY" -I - "$OUT/rows.jsonl" "$EXP/status.json" <<'PY'
 import json, sys

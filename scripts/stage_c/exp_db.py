@@ -1,11 +1,11 @@
-"""The Python opener for the experiments database (`$PLAYTRACE_WORKSPACE/experiments.db`, stdlib only).
+"""The Python opener for the experiments database (`$GRUESIGHT_WORKSPACE/experiments.db`, stdlib only).
 `init_db` creates the database from `schema/experiments.sql`; `connect` opens an existing `experiments.db`
-and refuses anything it does not know. Core run records live separately in `playtrace.db` (owned by `playtrace`)."""
+and refuses anything it does not know. Core run records live separately in `gruesight.db` (owned by `gruesight`)."""
 import contextlib, ctypes, os, sqlite3, sys
 from pathlib import Path
 
 DB_FILE = "experiments.db"
-APPLICATION_ID = 0x5054_5245   # "PTRE" (distinct from playtrace.db's "PTRW")
+APPLICATION_ID = 0x4752_5345   # "GRSE" (distinct from gruesight.db's "GRST")
 SCHEMA_VERSION = 1
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "schema" / "experiments.sql"
 MIN_SQLITE = (3, 51, 3)        # below this SQLite has a rare WAL corruption bug (sqlite.org/wal.html section 11)
@@ -26,10 +26,10 @@ def sqlite_version():
 
 
 def workspace():
-    """The realpath of PLAYTRACE_WORKSPACE (as `store::workspace()`); the directory itself may not exist."""
-    v = os.environ.get("PLAYTRACE_WORKSPACE")
+    """The realpath of GRUESIGHT_WORKSPACE (as `store::workspace()`); the directory itself may not exist."""
+    v = os.environ.get("GRUESIGHT_WORKSPACE")
     if not v:
-        raise ExperimentError("PLAYTRACE_WORKSPACE is not set: set it to a folder of its own outside synced folders (not under Desktop, Documents or Dropbox), then run `experiment.py init` (and `playtrace workspace init`) once to create the workspace databases there")
+        raise ExperimentError("GRUESIGHT_WORKSPACE is not set: set it to a folder of its own outside synced folders (not under Desktop, Documents or Dropbox), then run `experiment.py init` (and `gruesight workspace init`) once to create the workspace databases there")
     return Path(os.path.realpath(os.path.join(os.getcwd(), v)))
 
 
@@ -71,7 +71,7 @@ def _pragma(c, name):
 
 
 def init_db(workspace_dir):
-    """Create `$PLAYTRACE_WORKSPACE/experiments.db` from `schema/experiments.sql` (idempotent: validates if it already exists)."""
+    """Create `$GRUESIGHT_WORKSPACE/experiments.db` from `schema/experiments.sql` (idempotent: validates if it already exists)."""
     if sqlite_version() < MIN_SQLITE:
         raise ExperimentError("SQLite %s is older than %s (WAL corruption bug); refusing to write" % (sqlite3.sqlite_version, ".".join(map(str, MIN_SQLITE))))
     real = Path(os.path.realpath(os.path.join(os.getcwd(), workspace_dir)))
@@ -105,7 +105,7 @@ def init_db(workspace_dir):
 
 def connect(workspace_dir, readonly=False):
     """Open the existing experiments database. Never creates anything: a missing file is an error. Refuses synced folders, a database
-    that is not a Playtrace experiments one, an unknown schema version, a journal mode other than WAL, and (for a writer) a SQLite below 3.51.3."""
+    that is not a Gruesight experiments one, an unknown schema version, a journal mode other than WAL, and (for a writer) a SQLite below 3.51.3."""
     if not readonly and sqlite_version() < MIN_SQLITE:
         raise ExperimentError("SQLite %s is older than %s (WAL corruption bug); refusing to write" % (sqlite3.sqlite_version, ".".join(map(str, MIN_SQLITE))))
     real = Path(os.path.realpath(os.path.join(os.getcwd(), workspace_dir)))
@@ -123,9 +123,9 @@ def connect(workspace_dir, readonly=False):
         c.execute("PRAGMA busy_timeout=%d" % BUSY_TIMEOUT_MS)
         app, ver = _pragma(c, "application_id"), _pragma(c, "user_version")
         if app != APPLICATION_ID:
-            raise ExperimentError("%s is not a Playtrace experiments database: check that PLAYTRACE_WORKSPACE names the workspace folder you meant" % path)
+            raise ExperimentError("%s is not a Gruesight experiments database: check that GRUESIGHT_WORKSPACE names the workspace folder you meant" % path)
         if ver != SCHEMA_VERSION:
-            raise ExperimentError("unsupported Playtrace experiments schema version %d (this build knows %d)" % (ver, SCHEMA_VERSION))
+            raise ExperimentError("unsupported Gruesight experiments schema version %d (this build knows %d)" % (ver, SCHEMA_VERSION))
         mode = _pragma(c, "journal_mode")   # asserted, never set: WAL is set once by Rust at create
         if mode != "wal":
             raise ExperimentError("journal_mode is %s, not wal" % mode)

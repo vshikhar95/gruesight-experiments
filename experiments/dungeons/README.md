@@ -15,12 +15,12 @@ Several models and a person play the same dungeons with the same goal and the sa
 
 | Player | How it plays | What it remembers |
 |---|---|---|
-| DeepSeek V4.1 Flash, Particle-1 | playtrace's built-in player; any number of keys in a step | the whole game |
-| Haiku 5.5 | Claude Code, started by playtrace; any number of keys in a step | the whole game |
-| Nemotron 3.5 Decision 8B | `playtrace autoplay`: picks one key at a time, writes nothing | the last 4 changes on the screen |
+| DeepSeek V4.1 Flash, Particle-1 | gruesight's built-in player; any number of keys in a step | the whole game |
+| Haiku 5.5 | Claude Code, started by gruesight; any number of keys in a step | the whole game |
+| Nemotron 3.5 Decision 8B | `gruesight autoplay`: picks one key at a time, writes nothing | the last 4 changes on the screen |
 | The same, `nemotron-history` | the same; added while the games were running, before it played any scored dungeon | every key so far and what changed after it |
 | `script` | no model: presses the auto-explore key, takes the stairs once it sees them, fights what stands next to it and rests when hurt; never uses an item | - |
-| A person | the game's own window (`adapters/brogue/playtrace/record.py`) | the whole game |
+| A person | the game's own window (`adapters/brogue/gruesight/record.py`) | the whole game |
 
 - **The person** plays one or more of the same dungeons, each once and without having seen it. Only first tries count. Games recorded before 30 December 2026 had only moving, resting and searching, for people and models alike, so they are not part of this comparison.
 - The person sees the game's screen and the models get our text. So this isn't a test of text against screenshots; that one is in [`../text-vs-screenshot`](../text-vs-screenshot/README.md).
@@ -30,7 +30,7 @@ Several models and a person play the same dungeons with the same goal and the sa
 ## Run it
 
 ```bash
-playtrace adapter fetch brogue
+gruesight adapter fetch brogue
 python3 experiments/dungeons/dungeons.py run games/brogue OUT --player script --seeds 500-503
 NVIDIA_API_KEY=... python3 experiments/dungeons/dungeons.py run games/brogue OUT --player decide --policy nemotron-turns --seeds 500-503
 OPENROUTER_API_KEY=... python3 experiments/dungeons/dungeons.py run games/brogue OUT --player builtin --model particle-ai/particle-1:free --seeds 500-503

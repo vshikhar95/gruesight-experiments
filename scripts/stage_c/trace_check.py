@@ -6,7 +6,7 @@ usage: trace_check.py RUN CONNECTOR [--steps N]
 Run after every experiment run, for every kind of player, on the trace the player's own client wrote, before the ledger row: anything
 but `ok` makes the row INVALID_trace. Every requested call counts, also one that was refused or failed: the player tried.
 It is an allowlist of tools, not a search for forbidden paths, and it reads the raw files itself instead of the stored `turn_calls`, so a
-mistake in `playtrace turns ingest` cannot hide a call. No trace, an empty one, one that cannot be read in full, or one with fewer step
+mistake in `gruesight turns ingest` cannot hide a call. No trace, an empty one, one that cannot be read in full, or one with fewer step
 calls than the run has steps is a failure too: a check that passes on nothing proves nothing.
 Limit: it sees what the client records. It detects, it does not prevent.
 
@@ -21,10 +21,10 @@ import argparse, glob, json, os, re, sys
 
 NOTE_TOOLS = {"save_note", "replace_note", "withdraw_note", "list_notes", "note", "notes"}   # after the run: a note method's resumed session has these, a fresh call has none. `withdraw_note`, `note` and `notes` are the names in runs made before 2026-12-30
 GAME_TOOLS = {"step", "look", "help"} | NOTE_TOOLS
-SERVER = "playtrace"
+SERVERS = ("gruesight", "playtrace")
 # Tools of the client itself that reach neither a file nor the network, each exempted by name after it was seen in a real trace.
 CODEX_HARMLESS = {"clock__curr_time"}
-# Codex's own questions "what resources do the MCP servers offer?" (owner, 2026-12-29: an exception to "any tool use outside the game tools"). playtrace offers none, so the answer is an empty list.
+# Codex's own questions "what resources do the MCP servers offer?" (owner, 2026-12-29: an exception to "any tool use outside the game tools"). gruesight offers none, so the answer is an empty list.
 # Only a call recorded with exactly this answer passes, and it stays in `calls` under the name below; a list with anything in it, an error, a call without a recorded answer and `read_mcp_resource` do not.
 CODEX_LISTS = {"list_mcp_resources": {"resources": []}, "list_mcp_resource_templates": {"resourceTemplates": []}}
 NOTHING_LISTED = {n: n + " (nothing listed)" for n in CODEX_LISTS}
@@ -57,8 +57,12 @@ def jsonl(path):
 
 
 def game_tool(name):
-    """`step` for `mcp__playtrace__step`; any other name unchanged."""
-    return name[len("mcp__%s__" % SERVER):] if name.startswith("mcp__%s__" % SERVER) else name
+    """`step` for `mcp__gruesight__step` (or legacy `mcp__playtrace__step`); any other name unchanged."""
+    for s in SERVERS:
+        prefix = "mcp__%s__" % s
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return name
 
 
 # ---- one reader per trace format: each returns the names of the calls, a game tool without its prefix

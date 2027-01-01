@@ -1,6 +1,6 @@
-"""Contract & self-consistency guards for playtrace-experiments.
-Validates internal stage_c constants and, when a `playtrace` binary is available, checks live CLI+JSON agreement
-via `playtrace config check --json` and `playtrace version --json` (never scraping Rust source files)."""
+"""Contract & self-consistency guards for gruesight-experiments.
+Validates internal stage_c constants and, when a `gruesight` binary is available, checks live CLI+JSON agreement
+via `gruesight config check --json` and `gruesight version --json` (never scraping Rust source files)."""
 import os, re, subprocess
 from pathlib import Path
 
@@ -112,7 +112,7 @@ def test_the_store_table_keys_the_relay_writes_pass_core_config_check(tmp_path):
 
     bin_ = exp_runstore.resolve_default_bin()
     if not os.access(bin_, os.X_OK):
-        pytest.skip(f"no playtrace binary at {bin_}")
+        pytest.skip(f"no gruesight binary at {bin_}")
     checked = exp_runstore.config_check(bin_, out, workspace=tmp_path)
     assert len(checked["config_sha256"]) == 64
     assert checked["store"]["note_limit"] == 300
@@ -132,19 +132,19 @@ def test_the_store_table_keys_the_relay_writes_pass_core_config_check(tmp_path):
 def test_claude_mcp_launcher_refuses_too_low_tool_timeout(tmp_path):
     bin_ = exp_runstore.resolve_default_bin()
     if not os.access(bin_, os.X_OK):
-        pytest.skip(f"no playtrace binary at {bin_}")
+        pytest.skip(f"no gruesight binary at {bin_}")
     game = tmp_path / "game"
     game.mkdir()
-    (game / "playtrace.toml").write_text(f'adapter = ["python3", "{REPO / "tests" / "mock_adapter.py"}"]\nhash_interval = 30\n')
+    (game / "gruesight.toml").write_text(f'adapter = ["python3", "{REPO / "tests" / "mock_adapter.py"}"]\nhash_interval = 30\n')
     ws = tmp_path / "ws"
     ws.mkdir()
-    env = dict(os.environ, PLAYTRACE_WORKSPACE=str(ws))
+    env = dict(os.environ, GRUESIGHT_WORKSPACE=str(ws))
     subprocess.run([bin_, "workspace", "init"], check=True, env=env, capture_output=True)
     new_out = subprocess.run([bin_, "new", str(game), "--start", "level1"], check=True, env=env, capture_output=True, text=True).stdout
     run_dir = next(l[4:] for l in new_out.splitlines() if l.startswith("run "))
     need = subprocess.run([bin_, "mcp-timeouts", run_dir], check=True, env=env, capture_output=True, text=True).stdout.strip()
     script = REPO / "players" / "claude-mcp" / "run-child.sh"
-    base_env = {"PLAYTRACE_BIN": bin_, "PLAYTRACE_RUN": run_dir, "PLAYTRACE_MODEL": "haiku", "PATH": "/nonexistent"}
+    base_env = {"GRUESIGHT_BIN": bin_, "GRUESIGHT_RUN": run_dir, "GRUESIGHT_MODEL": "haiku", "PATH": "/nonexistent"}
     low = subprocess.run(["/bin/bash", str(script), "1", "x"], env={**base_env, "MCP_TOOL_TIMEOUT": "1000"}, capture_output=True, text=True)
     assert low.returncode != 0 and "below the" in low.stderr and need in low.stderr
     ok = subprocess.run(["/bin/bash", str(script), "1", "x"], env={**base_env, "MCP_TOOL_TIMEOUT": need}, capture_output=True, text=True)

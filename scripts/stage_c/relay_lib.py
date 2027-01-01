@@ -4,7 +4,7 @@ usage: relay_lib.py <cmd> args
   now                          unix seconds, float
   rand                         8 hex chars
   sha FILE                     sha256 of a file
-  endtick MANIFEST RUN_ID      the played ticks of a closed run, from `run-counts` (binary: $PLAYTRACE_BIN, else <experiment dir>/bin/playtrace)
+  endtick MANIFEST RUN_ID      the played ticks of a closed run, from `run-counts` (binary: $GRUESIGHT_BIN, else <experiment dir>/bin/gruesight)
   rows MANIFEST                the experiment's ledger rows, one canonical JSON line each
   nbcount FILE                 non-empty lines of a notebook (0 when missing)
   total MANIFEST               cost + note_cost + probe_cost over the experiment's ledger rows and its rejected.jsonl lines; exits 1 when a row or a
@@ -232,8 +232,8 @@ def run(a):
             raise ExperimentError("arm %s names no %s" % (r[1], kind))
         launcher = [os.environ["RELAY_CHILD"]] if os.environ.get("RELAY_CHILD") else [str(note_method.REPO_ROOT / player["launcher"])]
         bin = exp_runstore.resolve_bin(exp)
-        env = {"PLAYTRACE_BIN": bin, "PLAYTRACE_ROLE": "reflect", "PLAYTRACE_RUN": run, "PLAYTRACE_GAME": exp.p["game"], "PLAYTRACE_NOTEBOOK": r[4],
-               "PLAYTRACE_WORKSPACE": str(exp.workspace)}
+        env = {"GRUESIGHT_BIN": bin, "GRUESIGHT_ROLE": "reflect", "GRUESIGHT_RUN": run, "GRUESIGHT_GAME": exp.p["game"], "GRUESIGHT_NOTEBOOK": r[4],
+               "GRUESIGHT_WORKSPACE": str(exp.workspace)}
         env.update({k: v for k, v in os.environ.items() if note_method.is_telemetry(k)})   # the relay's collector records these calls too
         print(json.dumps(note_method.run_after(note_method.decl_path(kind, mid), exp_runstore.checkpoint_run_id(run), r[4], exp, bin=bin, run_dir=run, launcher=launcher,
                                                session_json=r[5], launcher_env=env, player=player), sort_keys=True))

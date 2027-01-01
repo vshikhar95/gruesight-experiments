@@ -1,6 +1,6 @@
--- Playtrace experiments database schema (version 1).
--- Owned exclusively by playtrace-experiments (`$PLAYTRACE_WORKSPACE/experiments.db`).
--- Core run records live separately in `$PLAYTRACE_WORKSPACE/playtrace.db` (owned by the `playtrace` binary)
+-- Gruesight experiments database schema (version 1).
+-- Owned exclusively by gruesight-experiments (`$GRUESIGHT_WORKSPACE/experiments.db`).
+-- Core run records live separately in `$GRUESIGHT_WORKSPACE/gruesight.db` (owned by the `gruesight` binary)
 -- and are joined logically by immutable `run_id` + `run_sha256`.
 
 CREATE TABLE experiments (

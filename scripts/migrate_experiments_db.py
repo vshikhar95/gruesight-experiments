@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""One-time verified migration of experiment tables from `$PLAYTRACE_WORKSPACE/playtrace.db`
-into `$PLAYTRACE_WORKSPACE/experiments.db`.
+"""One-time verified migration of experiment tables from `$GRUESIGHT_WORKSPACE/gruesight.db`
+into `$GRUESIGHT_WORKSPACE/experiments.db`.
 
-Leaves `playtrace.db` untouched (opened read-only). Replays rows and seal/unseal events in
+Leaves `gruesight.db` untouched (opened read-only). Replays rows and seal/unseal events in
 chronological order through `experiments.db`'s own triggers, then re-verifies every sealed
 experiment's `records_sha256` against `exp_ledger.canonical_bytes`.
 """
@@ -25,7 +25,9 @@ def _table_exists(conn, name):
 
 def migrate(workspace_dir):
     ws = Path(os.path.realpath(os.path.join(os.getcwd(), workspace_dir)))
-    src_path = ws / "playtrace.db"
+    src_path = ws / "gruesight.db"
+    if not src_path.is_file() and (ws / "playtrace.db").is_file():
+        src_path = ws / "playtrace.db"
     dst_path = ws / exp_db.DB_FILE
     if not src_path.is_file():
         raise ExperimentError(f"no source database at {src_path}")
@@ -151,11 +153,11 @@ def migrate(workspace_dir):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Migrate experiment tables from playtrace.db to experiments.db")
-    ap.add_argument("--workspace", default=os.environ.get("PLAYTRACE_WORKSPACE"), help="workspace directory (default: $PLAYTRACE_WORKSPACE)")
+    ap = argparse.ArgumentParser(description="Migrate experiment tables from gruesight.db to experiments.db")
+    ap.add_argument("--workspace", default=os.environ.get("GRUESIGHT_WORKSPACE"), help="workspace directory (default: $GRUESIGHT_WORKSPACE)")
     args = ap.parse_args()
     if not args.workspace:
-        ap.error("--workspace or PLAYTRACE_WORKSPACE is required")
+        ap.error("--workspace or GRUESIGHT_WORKSPACE is required")
     summary = migrate(args.workspace)
     print(json.dumps(summary, indent=2, sort_keys=True))
 

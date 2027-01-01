@@ -72,7 +72,7 @@ class World:
 def nm(tmp_path, exp, monkeypatch, fake_bin):
     w = World(tmp_path, exp, monkeypatch)
     w.bin = fake_bin({})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(w.bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(w.bin))
     return w
 
 
@@ -104,7 +104,7 @@ def test_plugin_has_no_workspace_access(nm, tmp_path):
     scratch = str(Path(nm.exp.dir) / "scratch" / nm.rid)
     assert os.path.realpath(got["cwd"]) == os.path.realpath(scratch) and got["listing"] == ["input.json"]
     blob = json.dumps(got["env"])
-    assert str(nm.exp.workspace) not in blob and "PLAYTRACE" not in blob and str(nm.exp.dir) not in blob, "no workspace path, not even as a prefix"
+    assert str(nm.exp.workspace) not in blob and "GRUESIGHT" not in blob and str(nm.exp.dir) not in blob, "no workspace path, not even as a prefix"
     assert got["env"]["HOME"] == got["env"]["TMPDIR"] and not os.path.exists(got["env"]["HOME"]), "a fresh directory, removed afterwards"
     assert out["note_ok"] is True and out["note_launched"] is True
 
@@ -152,7 +152,7 @@ def test_cost_over_ceiling_fails_closed(nm, cli_out, cost, failure):
     assert (out["note_ok"], out["note_failure"], out["note_cost"], out["note_launched"]) == (False, failure, cost, True)
 
 
-PLAYER_ENV = {"PLAYTRACE_BIN": "/b", "PLAYTRACE_ROLE": "reflect", "PLAYTRACE_RUN": "/r", "PLAYTRACE_GAME": "/g", "PLAYTRACE_NOTEBOOK": "/n", "PLAYTRACE_WORKSPACE": "/w"}
+PLAYER_ENV = {"GRUESIGHT_BIN": "/b", "GRUESIGHT_ROLE": "reflect", "GRUESIGHT_RUN": "/r", "GRUESIGHT_GAME": "/g", "GRUESIGHT_NOTEBOOK": "/n", "GRUESIGHT_WORKSPACE": "/w"}
 
 
 def launched(nm):
@@ -163,23 +163,23 @@ def test_a_fresh_ask_call_has_no_tools_and_a_resume_has_the_players(nm):
     """Capabilities are per kind of call: an `ask` is a fresh session with no tools, so nothing that names a run, role, notebook, game or note source reaches it."""
     nm.run(nm.method("askonly"), launcher_env=PLAYER_ENV)
     (call,) = launched(nm)
-    assert call["env"]["RUN_MODE"] == "writer" and not [k for k in call["env"] if k.startswith("PLAYTRACE_") and k != "PLAYTRACE_MODEL"], call["env"]
-    assert call["env"]["PLAYTRACE_MODEL"] == "haiku", "the declaration's model for an ask reaches the launcher through the harness's context"
+    assert call["env"]["RUN_MODE"] == "writer" and not [k for k in call["env"] if k.startswith("GRUESIGHT_") and k != "GRUESIGHT_MODEL"], call["env"]
+    assert call["env"]["GRUESIGHT_MODEL"] == "haiku", "the declaration's model for an ask reaches the launcher through the harness's context"
     assert call["argv"][:2] == ["1", "reflect, please\n"] or call["argv"][0] == "1"
     import shutil
     shutil.rmtree(nm.exp.dir / "scratch" / nm.rid)   # an after-run step runs once per run: this is a second step
     note_method.calls_log(nm.exp, nm.rid, "note").unlink()
     nm.run(nm.method("resonly", args=("0", "0", "resume")), launcher_env=PLAYER_ENV)
     call = launched(nm)[-1]
-    assert all(call["env"].get(k) == v for k, v in PLAYER_ENV.items()) and call["env"]["PLAYTRACE_NOTE_SOURCE"] == "resonly" and "RUN_MODE" not in call["env"]
-    assert call["env"]["PLAYTRACE_MODEL"] == "haiku"
+    assert all(call["env"].get(k) == v for k, v in PLAYER_ENV.items()) and call["env"]["GRUESIGHT_NOTE_SOURCE"] == "resonly" and "RUN_MODE" not in call["env"]
+    assert call["env"]["GRUESIGHT_MODEL"] == "haiku"
 
 
 def test_each_kind_of_call_gets_the_declarations_model_and_a_call_without_one_is_refused(nm, tmp_path):
     """A method with both calls declares a model for each: the launcher is handed the one for the kind of call, and a context with no model for it refuses the call before it runs."""
     both = 'import json, subprocess, sys\ninp = json.load(open(sys.argv[-2]))\nfor k in ("ask", "resume"):\n    subprocess.run(inp["tools"][k] + ["players/claude/p.txt", k + ".json"])\njson.dump({"ok": True, "failure": "none"}, open(sys.argv[-1], "w"))\n'
     nm.run(nm.method("both", both, args=(), tools=("ask", "resume"), extra='ask_model = "sonnet-x"\nask_ceiling_usd = 0.2\nwrites_notes = false\n'), cli(0.03, "sonnet-x", sid="w"), cli(0.07, "haiku", sid="sid-1"))
-    by_kind = {("resume" if "--resume" in c["argv"] else "ask"): c["env"]["PLAYTRACE_MODEL"] for c in launched(nm)}
+    by_kind = {("resume" if "--resume" in c["argv"] else "ask"): c["env"]["GRUESIGHT_MODEL"] for c in launched(nm)}
     assert by_kind == {"ask": "sonnet-x", "resume": "haiku"}, by_kind
     ctx = {"run_dir": "r", "game": "g", "notebook": "n", "calls": str(tmp_path / "calls.jsonl"), "declared": ["ask"], "scratch": str(tmp_path), "files": [], "launcher": ["/nonexistent/launcher"],
            "source": "m", "bin_env": {}, "session_json": "x", "turns": 6, "models": {}}
@@ -248,26 +248,26 @@ def test_run_child_under_run_mode_writer_builds_a_command_line_with_no_tools(tmp
     (fake / "claude").write_text("#!/bin/sh\nprintf '%%s\\n' \"$@\" > '%s/argv'\nenv > '%s/env'\n" % (tmp_path, tmp_path))
     (fake / "claude").chmod(0o755)
     script = Path(__file__).resolve().parents[2] / "players" / "claude-mcp" / "run-child.sh"
-    env = {"PATH": "%s:%s" % (fake, os.environ["PATH"]), "RUN_MODE": "writer", **PLAYER_ENV, "PLAYTRACE_NOTE_SOURCE": "m", "MCP_TOOL_TIMEOUT": "5", "PLAYTRACE_MODEL": "writer-model"}
+    env = {"PATH": "%s:%s" % (fake, os.environ["PATH"]), "RUN_MODE": "writer", **PLAYER_ENV, "GRUESIGHT_NOTE_SOURCE": "m", "MCP_TOOL_TIMEOUT": "5", "GRUESIGHT_MODEL": "writer-model"}
     r = subprocess.run([str(script), "1", "WRITE A NOTE", "--output-format", "json"], env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     argv = (tmp_path / "argv").read_text().split("\n")[:-1]
     i = argv.index("--tools")
     assert argv[i + 1] == "" and "--mcp-config" not in argv and "--allowedTools" not in argv and "--agent" not in argv and "--strict-mcp-config" in argv, argv
     assert argv[argv.index("--model") + 1] == "writer-model", "the writer's model is passed explicitly"
-    assert not [l for l in (tmp_path / "env").read_text().splitlines() if l.startswith("PLAYTRACE_") and not l.startswith("PLAYTRACE_MODEL=")], "no run, role, notebook, game or note source reaches the model"
+    assert not [l for l in (tmp_path / "env").read_text().splitlines() if l.startswith("GRUESIGHT_") and not l.startswith("GRUESIGHT_MODEL=")], "no run, role, notebook, game or note source reaches the model"
     (tmp_path / "argv").unlink()
-    r = subprocess.run([str(script), "1", "WRITE"], env={k: v for k, v in env.items() if k != "PLAYTRACE_MODEL"}, capture_output=True, text=True)
-    assert r.returncode == 2 and "PLAYTRACE_MODEL" in r.stderr and not (tmp_path / "argv").exists(), "a launch with no model is refused before claude runs"
-    p = {k: v for k, v in env.items() if k not in ("RUN_MODE", "PLAYTRACE_BIN", "PLAYTRACE_RUN")}   # a player: the manifest's model, passed explicitly
-    p["PLAYTRACE_MODEL"] = "player-model"
+    r = subprocess.run([str(script), "1", "WRITE"], env={k: v for k, v in env.items() if k != "GRUESIGHT_MODEL"}, capture_output=True, text=True)
+    assert r.returncode == 2 and "GRUESIGHT_MODEL" in r.stderr and not (tmp_path / "argv").exists(), "a launch with no model is refused before claude runs"
+    p = {k: v for k, v in env.items() if k not in ("RUN_MODE", "GRUESIGHT_BIN", "GRUESIGHT_RUN")}   # a player: the manifest's model, passed explicitly
+    p["GRUESIGHT_MODEL"] = "player-model"
     assert subprocess.run([str(script), "3", "PLAY"], env=p, capture_output=True, text=True).returncode == 0
     pa = (tmp_path / "argv").read_text().split("\n")[:-1]
     assert pa[pa.index("--model") + 1] == "player-model" and pa[pa.index("--agent") + 1] == "player" and pa[pa.index("--max-turns") + 1] == "3", pa
     # without RUN_MODE the same launcher starts the player's MCP server and names its tools
     env.pop("RUN_MODE")
-    env["PLAYTRACE_RUN"] = str(tmp_path)
-    env["PLAYTRACE_BIN"] = "/nonexistent"
+    env["GRUESIGHT_RUN"] = str(tmp_path)
+    env["GRUESIGHT_BIN"] = "/nonexistent"
     r = subprocess.run([str(script), "1", "P"], env=env, capture_output=True, text=True)
     assert r.returncode in (0, 2)   # 2: it asks the binary for the timeout, which is not there; the writer branch above never did
 
@@ -279,7 +279,7 @@ def test_run_child_keeps_what_it_told_the_player_in_the_run(tmp_path):
     run = tmp_path / "run"
     run.mkdir()
     folder = Path(__file__).resolve().parents[2] / "players" / "claude-mcp"
-    env = {**{k: v for k, v in PLAYER_ENV.items() if k != "PLAYTRACE_BIN"}, "PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"]), "TMPDIR": str(tmp_path), "PLAYTRACE_RUN": str(run), "MCP_TOOL_TIMEOUT": "5", "PLAYTRACE_MODEL": "m-1"}
+    env = {**{k: v for k, v in PLAYER_ENV.items() if k != "GRUESIGHT_BIN"}, "PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"]), "TMPDIR": str(tmp_path), "GRUESIGHT_RUN": str(run), "MCP_TOOL_TIMEOUT": "5", "GRUESIGHT_MODEL": "m-1"}
     said = "Goal: \"reach\" level 2.\nUse $HOME & 'keys'."
     for args in ([said], ["And now?", "--resume", "sid"]):
         r = subprocess.run([str(folder / "run-child.sh"), "3", *args], env=env, capture_output=True, text=True)
@@ -300,7 +300,7 @@ def test_run_child_tells_an_empty_git_directory_from_a_work_tree(tmp_path):
 
     def launch(name):
         (sandbox / name / "tmp").mkdir(parents=True, exist_ok=True)
-        env = {"PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"]), "RUN_MODE": "writer", "PLAYTRACE_MODEL": "m-1", "TMPDIR": str(sandbox / name / "tmp")}
+        env = {"PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"]), "RUN_MODE": "writer", "GRUESIGHT_MODEL": "m-1", "TMPDIR": str(sandbox / name / "tmp")}
         return subprocess.run([str(script), "1", "P"], env=env, capture_output=True, text=True)
 
     r = launch("plain")
@@ -345,8 +345,8 @@ def test_run_child_keeps_every_request_without_the_account_even_when_claude_is_k
     (tmp_path / ".claude.json").write_text(json.dumps({"oauthAccount": {"emailAddress": "who@fake.example"}}))
     (tmp_path / "run").mkdir()
     folder = Path(__file__).resolve().parents[2] / "players" / "claude-mcp"
-    env = {**{k: v for k, v in PLAYER_ENV.items() if k != "PLAYTRACE_BIN"}, "PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"]), "TMPDIR": str(tmp_path), "HOME": str(tmp_path),
-           "PLAYTRACE_RUN": str(tmp_path / "run"), "MCP_TOOL_TIMEOUT": "5", "PLAYTRACE_MODEL": "m-1"}
+    env = {**{k: v for k, v in PLAYER_ENV.items() if k != "GRUESIGHT_BIN"}, "PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"]), "TMPDIR": str(tmp_path), "HOME": str(tmp_path),
+           "GRUESIGHT_RUN": str(tmp_path / "run"), "MCP_TOOL_TIMEOUT": "5", "GRUESIGHT_MODEL": "m-1"}
     subprocess.run([str(folder / "run-child.sh"), "3", "Play.", how], env=env, capture_output=True, timeout=30)
     said = tmp_path / "run/cycle/claude/launch-1"
     end = time.time() + 20

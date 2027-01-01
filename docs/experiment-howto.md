@@ -16,8 +16,8 @@ In six lines:
 **Workspace.** Pick an empty folder of its own and export it. The relay and the experiment tools have no fallback: if the variable is missing they stop.
 
 ```bash
-export PLAYTRACE_WORKSPACE=~/playtrace-ws && mkdir -p "$PLAYTRACE_WORKSPACE"
-target/release/playtrace workspace init     # creates playtrace.db there, and nothing else
+export GRUESIGHT_WORKSPACE=~/gruesight-ws && mkdir -p "$GRUESIGHT_WORKSPACE"
+target/release/gruesight workspace init     # creates gruesight.db there, and nothing else
 ```
 
 The workspace is refused if it is `/`, your home folder or a folder that contains it, if it is under `~/Desktop`, `~/Documents`, `~/Library/Mobile Documents`, `~/Library/CloudStorage` or `~/Dropbox` (a sync tool may copy the database mid-write), or if it is on a network filesystem. Keep it apart from the game's `runs/` folder; the tests do. (For a playtest without the variable, the game's runs folder is its own workspace.)
@@ -39,15 +39,15 @@ A TOML file. Unknown keys are an error. Every path in it is relative to the mani
 
 ```bash
 DEMO=/tmp/pt-demo; mkdir -p $DEMO/game $DEMO/st/arms
-printf 'adapter = ["python3", "%s/tests/mock_adapter.py", "--flights"]\nhash_interval = 30\n' "$PWD" > $DEMO/game/playtrace.toml
+printf 'adapter = ["python3", "%s/tests/mock_adapter.py", "--flights"]\nhash_interval = 30\n' "$PWD" > $DEMO/game/gruesight.toml
 printf 'preset = "read"\n' > $DEMO/st/arms/r.toml; printf 'preset = "learn-free"\n' > $DEMO/st/arms/w.toml
 git -C $DEMO/st init -q && git -C $DEMO/st commit -q --allow-empty -m base
 ```
 
 ```toml
 name = "demo1"
-game = "../game"                  # the folder with playtrace.toml
-binary_pin = "<first 16 hex of: shasum -a 256 target/release/playtrace>"
+game = "../game"                  # the folder with gruesight.toml
+binary_pin = "<first 16 hex of: shasum -a 256 target/release/gruesight>"
 cap_usd = 5
 seed_order = 11
 step_budget = 6
@@ -113,9 +113,9 @@ An arm config may carry a disguise. Its `[lexicon]` path is relative to the arm 
 | `note_limit` | Longest note in characters (500; from 1 to 4000). |
 | `turn_cap` | Hidden limit on model turns (3 x the step budget). At least 1, and not below the step budget (a smaller cap would end every run at the cap). The relay gives it to the player's CLI as `--max-turns`; when the CLI stops there the relay closes the run `turn_cap`. |
 | `step_deadline_secs` | Wall seconds one step may keep the game busy before the daemon kills it and closes the run `adapter_failed` (300). Raise it for a slow game. At least 1. |
-| `continue_until_budget` | Whether a player that stops before its run is over is told to go on (true, for every connector: see "A goal, a loss and limits" in [the playtrace reference](https://github.com/vshikhar95/playtrace/blob/main/docs/reference.md#a-goal-a-loss-and-limits)). `false` lets it stop. Not on the run row: the ledger and MLflow take it from the manifest. |
+| `continue_until_budget` | Whether a player that stops before its run is over is told to go on (true, for every connector: see "A goal, a loss and limits" in [the gruesight reference](https://github.com/vshikhar95/gruesight/blob/main/docs/reference.md#a-goal-a-loss-and-limits)). `false` lets it stop. Not on the run row: the ledger and MLflow take it from the manifest. |
 | `max_resumes` | This many such reminders in a row with no step between them (5), and the run closes `player_stuck`. At least 1. Same source as above. |
-| `told_placement` | `help`, `system` or `every_turn`: where `playtrace play` puts the told text (help). Refused for `langchain`. Same source as above. |
+| `told_placement` | `help`, `system` or `every_turn`: where `gruesight play` puts the told text (help). Refused for `langchain`. Same source as above. |
 | `why` | `true` adds an optional `why` string to the `step` tool; it is logged, never fed back (false). Refused for `langchain`. Same source as above. |
 | `history_steps` | Each request of the tool-loop or langchain connector carries only the last N rounds (all of them). At least 1. Same source as above. |
 | `rebuild_secs` | Wall seconds the daemon may take to rebuild the game by replay when it starts (600). The relay no longer overrides it. At least 1. |
@@ -126,13 +126,13 @@ An arm config may carry a disguise. Its `[lexicon]` path is relative to the arm 
 
 | Key | Meaning |
 |---|---|
-| `connector` | `claude-cli` (default), `codex-cli`, `langchain` or `rig` (wraps `playtrace play`, built on `rig-core`). `langchain` needs `make langchain` once (`players/langchain/README.md`). |
+| `connector` | `claude-cli` (default), `codex-cli`, `langchain` or `rig` (wraps `gruesight play`, built on `rig-core`). `langchain` needs `make langchain` once (`players/langchain/README.md`). |
 | `model` | Required unless the connector is `claude-cli`, which defaults to `guards.model`. |
 | `provider` | `langchain` and `rig` only, required: `openrouter`, `nvidia`, `openai-chat`, or `local`. `anthropic`, `openai-responses` and `gemini` are refused: no cost is reported for them, so no dollar ceiling could hold. |
 | `base_url` | `langchain` and `rig` only, an http(s) URL. `local` requires a loopback host (`localhost`, `127.0.0.1`, `::1`; default `http://localhost:11434/v1`); `nvidia` allows only `integrate.api.nvidia.com`; `openai-chat` with `base_url` requires `api_key_env`; pointing non-`openrouter` providers at `openrouter.ai` is refused. |
 | `api_key_env` | `langchain` and `rig` only (refused for `local`), optional uppercase env var name (e.g. `DEEPSEEK_API_KEY`, `LITELLM_API_KEY`) overriding the provider's default key variable. |
 | `max_tokens` | `langchain` and `rig` only, optional positive integer token cap per invocation (`input + output`, fail-closed on `tokens_unknown`). For `openai-chat` endpoints that do not return JSON body `usage.cost` (e.g. OpenAI, DeepSeek, Groq, stock LiteLLM), setting `max_tokens` switches the cap from dollars to tokens and records `cost_basis = "unreported"`. |
-| `allow_paid` | `langchain` or `rig` with `openrouter` only (false). The rule is `playtrace play`'s: a `:free` model needs nothing; any non-`:free` OpenRouter model needs `allow_paid = true` and `guards.session_ceiling_usd > 0` (and stops immediately with `cost_unknown` if a response omits cost). The cost cap `guards.session_ceiling_usd` is always passed to the player (omitted for `rig` on `nvidia`, which is a trial endpoint); a session over it aborts the relay with exit 4, as for Claude. |
+| `allow_paid` | `langchain` or `rig` with `openrouter` only (false). The rule is `gruesight play`'s: a `:free` model needs nothing; any non-`:free` OpenRouter model needs `allow_paid = true` and `guards.session_ceiling_usd > 0` (and stops immediately with `cost_unknown` if a response omits cost). The cost cap `guards.session_ceiling_usd` is always passed to the player (omitted for `rig` on `nvidia`, which is a trial endpoint); a session over it aborts the relay with exit 4, as for Claude. |
 | `wall_secs` | Required for `codex-cli`, refused otherwise. Codex has no turn or cost cap, so the relay's wrapper stops it after this many seconds and the run closes `turn_cap`. |
 
 Loading refuses: a key the connector cannot take, an unknown connector or provider, a model or provider missing, a bad `base_url`, a paid OpenRouter model that `play` would refuse, a `note_method` or `probe` whose calls the arm's player cannot make (`resume` continues the player's session, `ask` is a fresh question; every connector can do both), and arms that mix transports (`claude-cli`, `codex-cli` and `langchain` use `mcp`, `rig` uses `tool_loop`: so an open model through `langchain` can be in one experiment with Claude or Codex, and one through `rig` cannot). Because the tables merge key by key, a manifest that mixes connectors puts the player keys in the arms' tables and none at the top, or an arm inherits keys it cannot take (for example `wall_secs`).
@@ -157,7 +157,7 @@ connector = "langchain"
 provider = "nvidia"
 model = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
-# an open model through OpenRouter, free tier, on the built-in Rig loop (`playtrace play`):
+# an open model through OpenRouter, free tier, on the built-in Rig loop (`gruesight play`):
 [player]
 connector = "rig"
 provider = "openrouter"
@@ -188,7 +188,7 @@ What the ledger records for each row, stamped by the harness from the resolver a
 A checkpoint is a finished run with the game already past its intro. Every planned run forks it at `tick`. Make one with the commands you use to play, then close it:
 
 ```bash
-RB=target/release/playtrace
+RB=target/release/gruesight
 CK=$($RB new $DEMO/game --start level1 --seed 0 2>/dev/null | sed -n '1s/^run //p')   # prints the run directory
 $RB act $CK --game $DEMO/game hold right 20 && $RB act $CK --game $DEMO/game hold right 20
 $RB close $CK --reason closed_by_harness --game $DEMO/game
@@ -205,13 +205,13 @@ $RB new $GAME --start level1 --seed 0 --mode assisted              # for an `ass
 # then, for each: a few steps (`$RB act <run> --game $GAME wait 4`) and `$RB close <run> --reason closed_by_harness --game $GAME`
 ```
 
-**An old run.** A run recorded before the run store has no `run.id`. The freeze refuses it and names `playtrace import`. Import it:
+**An old run.** A run recorded before the run store has no `run.id`. The freeze refuses it and names `gruesight import`. Import it:
 
 ```bash
 $RB import <old run dir> --game <game dir>      # writes <old run dir>-imported; the old directory is not changed
 ```
 
-The game folder must be a git repository that contains the commit the old run is pinned to (otherwise: `run is pinned to commit ... is not in a git repo`). `import` and `new` write under the game's runs folder. To leave a real game's folder untouched, work on a clone: `git clone <game> $SCRATCH/game`, copy its `playtrace.toml` if that file is not committed, copy the old run (and any lexicon file) into `$SCRATCH/game/runs/`, and give the commands `--game $SCRATCH/game`.
+The game folder must be a git repository that contains the commit the old run is pinned to (otherwise: `run is pinned to commit ... is not in a git repo`). `import` and `new` write under the game's runs folder. To leave a real game's folder untouched, work on a clone: `git clone <game> $SCRATCH/game`, copy its `gruesight.toml` if that file is not committed, copy the old run (and any lexicon file) into `$SCRATCH/game/runs/`, and give the commands `--game $SCRATCH/game`.
 
 The import replays the run to verify it, stores it as one step per input, and closes it. A second import is refused (one old run is one stored run). If it was interrupted, run the same command again. Details: `docs/reference.md`, "Legacy runs".
 
@@ -230,7 +230,7 @@ For a frozen experiment, two files sit beside the manifest. Set `prereg = "prere
 Put the experiment folder (manifest, pre-registration text, checks file, arm configs, base-rate file) **inside the repository that holds `scripts/stage_c`**, for example `reports/<study>/` (the game path and a lexicon path in an arm config are then relative from there). The freeze pins files by repository-relative path, and a separate stand-alone git folder makes `freeze` refuse with `... is outside the repository`. `rehearse` needs the folder committed: it refuses with `no git commit for <dir>` until HEAD exists. (The plumbing run, section 6, needs no commit.)
 
 ```bash
-PLAYTRACE_BIN=$PWD/target/release/playtrace $PY scripts/stage_c/experiment.py rehearse path/to/experiment.toml [--keep]
+GRUESIGHT_BIN=$PWD/target/release/gruesight $PY scripts/stage_c/experiment.py rehearse path/to/experiment.toml [--keep]
 ```
 
 It simulates the whole ledger many times in a scratch workspace (the real workspace is never opened), runs your decision hook on the simulated rows, and checks that the planned broken variants are caught. It writes `rehearsal.json` beside the manifest and prints a table of what the plan can and cannot detect. Exit 0 only if it passed. `--keep` leaves the scratch workspace and prints where. The freeze needs a passing, current `rehearsal.json`.
@@ -243,7 +243,7 @@ It simulates the whole ledger many times in a scratch workspace (the real worksp
 scripts/stage_c/plumbing_run.sh [--keep] path/to/experiment.toml
 ```
 
-It needs the release binary (`RELAY_SRC_BIN`, default `target/release/playtrace`; run `cargo build --release` first, or set `RELAY_SRC_BIN`, when the checkout you run from has none) to be the one the manifest's `binary_pin` names, and the Python of section 1. It derives the twin by code (`exp_plumbing.twin_manifest`), builds a scratch workspace, a mock game with one finished run per checkpoint and a scratch copy of the repository (the freeze needs its files committed), freezes the twin there, runs the real `relay.sh --experiment` on it (gate, start, MCP play, note methods, rows, finish, verify, seal), and writes `plumbing.json` beside your manifest with `experiment.py plumbing`. Nothing else is written beside your manifest. The scratch directory is under the system temp directory, and the run daemons' sockets are in `<workspace>/sockets` of that scratch workspace, or in `/tmp/playtrace-sockets-<uid>` when the workspace path is too long for a socket name; no environment variable (`TMPDIR`, `XDG_RUNTIME_DIR`) moves them. No real model is called and nothing is spent. `--keep` leaves the scratch directory and prints where.
+It needs the release binary (`RELAY_SRC_BIN`, default `target/release/gruesight`; run `cargo build --release` first, or set `RELAY_SRC_BIN`, when the checkout you run from has none) to be the one the manifest's `binary_pin` names, and the Python of section 1. It derives the twin by code (`exp_plumbing.twin_manifest`), builds a scratch workspace, a mock game with one finished run per checkpoint and a scratch copy of the repository (the freeze needs its files committed), freezes the twin there, runs the real `relay.sh --experiment` on it (gate, start, MCP play, note methods, rows, finish, verify, seal), and writes `plumbing.json` beside your manifest with `experiment.py plumbing`. Nothing else is written beside your manifest. The scratch directory is under the system temp directory, and the run daemons' sockets are in `<workspace>/sockets` of that scratch workspace, or in `/tmp/gruesight-sockets-<uid>` when the workspace path is too long for a socket name; no environment variable (`TMPDIR`, `XDG_RUNTIME_DIR`) moves them. No real model is called and nothing is spent. `--keep` leaves the scratch directory and prints where.
 
 What the twin keeps from your manifest: the arm ids and order, `readers`, `chains`, `writers_per_chain`, `checkpoint` ids, `notebooks_from`, `note_method`, `probe`, `step_budget` and every run setting (top level and per arm), `seed_order`, `order`, `exclude`, `binary_pin`, and `guards.model`, `writer_model`, `writer_ceiling_usd` and a numeric `reflect_ceiling_usd`. What it replaces: the name (`<name>-plumbing`), the game and every checkpoint (a mock-game run made with the real checkpoint's mode, facts and strictness, since a fork cannot change them, forked at tick 20), the prereg and checks (one claim), the session ceiling (0.20), the cap, and each arm config (cut to `preset`, `mode`, `strict`, `window`, `memory` and `who`). It leaves out `exploratory`, `rehearsal` and `stop_at`. The record is refused unless the twin's plan shape (the arms, counts, step budgets, note methods, probes and run settings) equals yours.
 
@@ -254,7 +254,7 @@ On success it prints what it ran and where, ending `plumbing: wrote .../plumbing
 ## 7. Freeze
 
 ```bash
-PLAYTRACE_BIN=$PWD/target/release/playtrace $PY scripts/stage_c/experiment.py freeze path/to/experiment.toml
+GRUESIGHT_BIN=$PWD/target/release/gruesight $PY scripts/stage_c/experiment.py freeze path/to/experiment.toml
 ```
 
 Commit every file first (the manifest, prereg, checks, arm configs, `rehearsal.json`, `plumbing.json`, the base-rate file). The freeze writes `freeze.json` beside the manifest: the claims, the plan's hash and a **pin set**, the hashes of everything the result depends on (all of `scripts/stage_c`, `note-methods`, `probes`, `players/claude-mcp` and `schema`, the binary, its schema hash, each checkpoint's `run_sha256`). Commit `freeze.json` too, and do it before `gate` or the relay: both refuse with `the freeze record changed: <path>/freeze.json is not committed` until it is. In order: `experiment.py freeze experiment.toml`, then `git add <folder>/freeze.json` and `git commit`, then `experiment.py gate experiment.toml` (it prints nothing and exits 0 when it passes).
@@ -264,14 +264,14 @@ A refusal exits 2 and prints `experiment: <reason>`, one reason per line: `claim
 ## 8. Run the relay
 
 ```bash
-PLAYTRACE_WORKSPACE=~/playtrace-ws scripts/stage_c/relay.sh --experiment path/to/experiment.toml
+GRUESIGHT_WORKSPACE=~/gruesight-ws scripts/stage_c/relay.sh --experiment path/to/experiment.toml
 ```
 
-It needs `PLAYTRACE_WORKSPACE` (exit 2 without it), the manifest, and the pass of the start gate before anything is spent. It spends real money with a real player: `session_ceiling_usd` limits one run, `cap_usd * stop_at` the experiment. For every planned run it:
+It needs `GRUESIGHT_WORKSPACE` (exit 2 without it), the manifest, and the pass of the start gate before anything is spent. It spends real money with a real player: `session_ceiling_usd` limits one run, `cap_usd * stop_at` the experiment. For every planned run it:
 
 1. forks the checkpoint at its tick with the arm's settings, and writes a marker file;
 2. starts the run's daemon (the process that owns the game engine and commits steps);
-3. launches one isolated player through the arm's launcher (`players/claude-mcp/run-child.sh` for Claude, `players/codex/relay-child.sh`, `players/langchain/run-child.sh`, `players/rig/run-child.sh`; section 2, "Who plays") with the arm's model (`guards.model` unless a player table says otherwise) and `--max-turns` the turn cap. Every launcher is called `<launcher> <max-turns> <prompt> --output-format json` with `PLAYTRACE_MODEL`, `PLAYTRACE_PROVIDER`, `PLAYTRACE_BASE_URL`, `PLAYTRACE_API_KEY_ENV`, `PLAYTRACE_MAX_COST_USD`, `PLAYTRACE_MAX_TOKENS`, `PLAYTRACE_ALLOW_PAID` and `PLAYTRACE_WALL_SECS` in its environment and prints one Claude-shaped result JSON;
+3. launches one isolated player through the arm's launcher (`players/claude-mcp/run-child.sh` for Claude, `players/codex/relay-child.sh`, `players/langchain/run-child.sh`, `players/rig/run-child.sh`; section 2, "Who plays") with the arm's model (`guards.model` unless a player table says otherwise) and `--max-turns` the turn cap. Every launcher is called `<launcher> <max-turns> <prompt> --output-format json` with `GRUESIGHT_MODEL`, `GRUESIGHT_PROVIDER`, `GRUESIGHT_BASE_URL`, `GRUESIGHT_API_KEY_ENV`, `GRUESIGHT_MAX_COST_USD`, `GRUESIGHT_MAX_TOKENS`, `GRUESIGHT_ALLOW_PAID` and `GRUESIGHT_WALL_SECS` in its environment and prints one Claude-shaped result JSON;
 4. closes the run if the player stopped early (`turn_cap` if its result says it hit the turn limit, else `closed_by_harness`);
 5. exports the run, replays it, runs the arm's note method and probe, and a leak check for a disguised run;
 6. writes one ledger row, then checks that the model that ran is the manifest's and the cost is under the ceiling.
@@ -292,7 +292,7 @@ The last lines of the relay's output name the problem. `finish` runs at every ex
 
 ## 9. Finish, verify, seal, unseal
 
-The relay calls these; you can too. `$PY scripts/stage_c/experiment.py <command> experiment.toml`, with `PLAYTRACE_BIN` set (else the experiment's pinned binary is used).
+The relay calls these; you can too. `$PY scripts/stage_c/experiment.py <command> experiment.toml`, with `GRUESIGHT_BIN` set (else the experiment's pinned binary is used).
 
 - `verify`: prints the verdict as JSON; exit 0 only if `complete`. It re-reads each run's counts from the store and compares. A finding is **blocking** (the verdict is `incomplete`, no seal) or a **flag** (reported only). A planned row with no run, a row that disagrees with the store, a mixed surface, prompt, transport or step grain and a `rejected.jsonl` line all block. So does a kept run that ended early (turn cap, closed by the harness, quit): the seal needs every kept run to end by spending its budget. A pre-registration that wants to keep such runs out lists `ended_early` in the manifest's `exclude`; they are then excluded and reported as flags (design section 11 says `verify` "flags" them: blocking by default, with this opt-in exclusion, is the fail-closed reading).
 - `finish [--no-seal]`: verify, seal if the verdict is `complete` or `stopped_at_cap`, write `status.json`. Exit 0 sealed, 7 not sealed, 2 nothing to read. Sealing twice changes nothing.
@@ -315,16 +315,16 @@ Both refuse an experiment that is not sealed with a `complete` verdict (`stopped
 MLflow is a search index over sealed experiments: one MLflow experiment per experiment ID, one MLflow run per ledger row. It is local only, one SQLite file you can delete and rebuild, and nothing reads it back into analysis. Export the records first (above), then:
 
 ```bash
-PLAYTRACE_WORKSPACE=$WS uv run --group mlflow python scripts/mlflow_export.py $WS/experiments/<game>/<name>/records.jsonl --store sqlite:///$WS/mlflow.db
+GRUESIGHT_WORKSPACE=$WS uv run --group mlflow python scripts/mlflow_export.py $WS/experiments/<game>/<name>/records.jsonl --store sqlite:///$WS/mlflow.db
 ```
 
 ```bash
-make mlflow-ui PLAYTRACE_WORKSPACE=$WS
+make mlflow-ui GRUESIGHT_WORKSPACE=$WS
 ```
 
 `$WS` is the workspace's absolute path. Then open http://127.0.0.1:5001 (`MLFLOW_PORT=...` for another port; macOS uses 5000 itself). If `uv` is wrapped, add `UV="pmg uv"`.
 
-**Use these two commands, not a bare `mlflow`.** MLflow (3.18.0, checked 2026-12-01) sends anonymous usage data by default (installation and session IDs, versions, event names; no run contents seen) and fetches a model price list from GitHub. The exporter and `make mlflow-ui` switch both off. The telemetry switch does not cover a few UI pages that load assets from other sites (the GenAI prompt editor, map views); playtrace data has no use for them. The UI also has an **MLflow Assistant** panel that opens by itself and offers to answer questions with an AI model: close it, because anything asked there goes to that model.
+**Use these two commands, not a bare `mlflow`.** MLflow (3.18.0, checked 2026-12-01) sends anonymous usage data by default (installation and session IDs, versions, event names; no run contents seen) and fetches a model price list from GitHub. The exporter and `make mlflow-ui` switch both off. The telemetry switch does not cover a few UI pages that load assets from other sites (the GenAI prompt editor, map views); gruesight data has no use for them. The UI also has an **MLflow Assistant** panel that opens by itself and offers to answer questions with an AI model: close it, because anything asked there goes to that model.
 
 - **Filter** in the runs table, for example `params.arm = "none" and params.model = "claude-haiku-5-5"` or `tags.end_reason = "step_budget"`. To compare across experiments, select several experiments in the left list; every run carries `experiment`, `records_sha256` and its git commit as tags and `game` as a param.
 - **Params:** `game`, `arm`, `role`, `idx`, `chain`, `seq`, `checkpoint`, `model`, `note_model`, `note_method`, `probe`, `step_budget`, `transport`, `config_sha256`, and who played and how: `connector` (`claude-cli` for a row that has none), `provider`, `player_model`, `cost_basis`, `preset`, `budget_shown`, `claims_told`, `note_limit`, `turn_cap`, `step_deadline_secs`, `rebuild_secs`. **Metrics:** `steps`, `ticks`, `deaths`, `episodes`, `first_death_step`, `cost`, `note_cost`, `probe_cost`, `tokens_in`, `tokens_out`, `notes_written`, `leak_hits`, `nb_read_entries`, and per episode `episode_steps`, `episode_ticks`, `episode_death`. `run_config_sha256` is a tag.
@@ -342,7 +342,7 @@ Set `exploratory = true`. Use it to try a plan, a player or a game before you co
 - **Rebuilding the binary after a commit changes its `binary_pin`** (the build stamps the git commit). Build once after the last commit, write that pin, and do not rebuild before the relay starts. The relay checks the pin before it records the experiment's start, so a refused pin (exit 5) records nothing and uses up no `name`; fix the pin (or rebuild) and run the same manifest again.
 - **Proven live once per connector (2026-12-01)**, on the mock game and on SDLPoP: tool loop with OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free` and with Ollama `qwen3-coder:30b`, Codex `gpt-6-luna`, Claude `haiku` (with a resumed reflection). `llama3.2` made no valid tool call. The largest-context free OpenRouter model hit an upstream 429. Pick models you have seen play.
 - **`tokens_in` is not comparable across connectors:** Claude's count leaves out cached input, while Codex's, the tool loop's and LangChain's include it.
-- **The OpenRouter key never appears in an argv.** The relay gives the player its name (`PLAYTRACE_KEY_ENV`) and hands the value on an inherited file descriptor (fd 7, written by a shell builtin), so `ps` does not show it. It is never written to a file or log; processes of the same user can still read the player's environment while it runs.
+- **The OpenRouter key never appears in an argv.** The relay gives the player its name (`GRUESIGHT_KEY_ENV`) and hands the value on an inherited file descriptor (fd 7, written by a shell builtin), so `ps` does not show it. It is never written to a file or log; processes of the same user can still read the player's environment while it runs.
 - **`turn_cap` means different things per connector:** Claude turns, model requests for the tool loop and LangChain, or Codex wall time (`wall_secs`). The step budget, not the cap, is what a run is for.
 - **Codex has no cost cap**, only the wall time; its cost is recorded as 0 with `cost_basis = "subscription"`.
 - **A frozen experiment needs a refreeze after any `scripts/stage_c` change** (the code is pinned), including this one.
@@ -356,7 +356,7 @@ Set `exploratory = true`. Use it to try a plan, a player or a game before you co
 
 | Thing | Place |
 |---|---|
-| The databases (run store and experiment records) | `<workspace>/playtrace.db` (runs) and `<workspace>/experiments.db` (experiments, ledger, seals) |
+| The databases (run store and experiment records) | `<workspace>/gruesight.db` (runs) and `<workspace>/experiments.db` (experiments, ledger, seals) |
 | Run locks | `<workspace>/locks/<run id>.lock` |
 | The relay's lock and log | `<exp>/relay.lock` (one relay per experiment), `<exp>/relay.log` (its stderr, appended) |
 | An experiment's folder | `<workspace>/experiments/<game>/<name>/` |
@@ -370,4 +370,4 @@ Set `exploratory = true`. Use it to try a plan, a player or a game before you co
 | A game's run | `<game>/runs/<name>/`: `run.id` (the database row's id), the projection files, and for a relay run `cycle/` (`prompt.txt`, `claude.json`, `claude.err`, `surface.json`, `daemon-*.log`, `close.log`, `export.log`, `replay.log`, `leak.json`, `ingest.log`, `trace-check.json`) and `private/` |
 | A planned run's directory name | `<checkpoint directory>-<name>-<arm>-<index, 3 digits>` |
 
-The database is the record; a run directory is a copy rebuilt from it ([playtrace reference](https://github.com/vshikhar95/playtrace/blob/main/docs/reference.md#workspace-and-run-store)).
+The database is the record; a run directory is a copy rebuilt from it ([gruesight reference](https://github.com/vshikhar95/gruesight/blob/main/docs/reference.md#workspace-and-run-store)).

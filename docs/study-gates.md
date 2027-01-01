@@ -202,7 +202,7 @@ Missing plan rows are not a failure. The check reports **complete**, **stopped a
 
 **What stays open.** Someone can edit the gate code itself. That is a pinned file, so it needs a re-freeze with a departure line, which the history then shows.
 
-**Scope.** Every `relay.sh --study` run, pilots included: a pilot plan is a short MIDA prereg with its own claims and freeze. Ad hoc runs (a direct `playtrace` run, `relay.sh` without `--study`) are not gated, and their data can't be cited as an experiment result.
+**Scope.** Every `relay.sh --study` run, pilots included: a pilot plan is a short MIDA prereg with its own claims and freeze. Ad hoc runs (a direct `gruesight` run, `relay.sh` without `--study`) are not gated, and their data can't be cited as an experiment result.
 
 ## 9. Rollout, after sdlpop-memory-1 finishes
 
@@ -222,7 +222,7 @@ Until then, no edit to `study.py`, `relay.sh`, `relay_lib.py` or `study_analyze.
 Not now. The owner expects to need run comparison, search across experiments and fine-tuning runs. That is what a tracker is for, and MLflow (version 3.7 or later, where SQLite is the default backend) runs locally. When the need comes:
 - an experiment becomes an MLflow experiment and a ledger row a run, with its scalar fields as params and metrics. `freeze.json`, `status.json` and the rehearsal table become artifacts, which MLflow keeps in a local artifact directory beside the SQLite file, not in the database. Long or nested fields go to artifacts too;
 - a small exporter reads the ledger only after G3 passes, so MLflow only ever holds checked data;
-- the gates, claim checks, balanced order, plan and rehearsal stay in playtrace. They are about this rig's plans and code, which no tracker knows about.
+- the gates, claim checks, balanced order, plan and rehearsal stay in gruesight. They are about this rig's plans and code, which no tracker knows about.
 
 Nothing in this spec should grow into run storage, dashboards or search.
 

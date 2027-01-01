@@ -1,4 +1,4 @@
-"""Toy playtrace adapter for integration tests. Deterministic; one tick at a time."""
+"""Toy gruesight adapter for integration tests. Deterministic; one tick at a time."""
 import argparse, hashlib, json, os, subprocess, sys, time
 
 ap = argparse.ArgumentParser()
@@ -70,7 +70,7 @@ if args.flights:  # experimental: no standard mapping
     KINDS += [{"kind": "takeoff", "description": "left the ground", "fields": {"flight": "id", "x": "tenths", "y": "tenths", "cause": "jump|fall|other"}},
               {"kind": "apex", "description": "highest point", "fields": {"flight": "id", "x": "tenths", "y": "tenths", "at_tick": "tick"}},
               {"kind": "land", "description": "supported again", "fields": {"flight": "id", "x": "tenths", "y": "tenths"}}]
-HELLO = {"protocol": "playtrace/0", "game": "mock", "game_version": "1", "tick_rate": 60,
+HELLO = {"protocol": "gruesight/1", "game": "mock", "game_version": "1", "tick_rate": 60,
          "screen": {"w": 320, "h": 180}, "buttons": ["left", "right", "jump"] + (["up", "down", "start", "pause", "confirm"] if args.extra_buttons else []),
          "event_kinds": KINDS, "capabilities": ["layout", "blind", "assisted", "state_dump"],
          "starts": ["level1", "level2", "story", "story0", "pages"], "continuous_starts": ["level1"],

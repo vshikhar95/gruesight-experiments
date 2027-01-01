@@ -133,7 +133,7 @@ def pin_set(exp, bin):
         if os.path.realpath(target) != os.path.realpath(pinned) and _sha(target) != _sha(pinned):
             raise ExperimentError("the binary in hand (%s) is not the experiment's pinned binary (%s)" % (target, pinned))
         target = pinned
-    add("binary", "experiment", "bin/playtrace", _sha(target))
+    add("binary", "experiment", "bin/gruesight", _sha(target))
     schema = exp_runstore.schema_sha(target, workspace=exp.workspace)
     add("binary-schema-sha", "binary", None, schema)
     for c in m["checkpoint"]:
@@ -173,7 +173,7 @@ def _pytest(exp, extra, rows=None, workspace=None):
     env = {k: v for k, v in os.environ.items() if k not in ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")}   # either could narrow the selection
     env.update(PYTHONPATH=STAGE, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONDONTWRITEBYTECODE="1")
     if workspace is not None:   # the rehearsal points the checks at its scratch workspace, never the real one
-        env["PLAYTRACE_WORKSPACE"] = str(workspace)
+        env["GRUESIGHT_WORKSPACE"] = str(workspace)
     cmd = [sys.executable, "-P", "-m", "pytest", "-p", "no:cacheprovider", "-p", "exp_claims", "--strict-markers", "-q", "-c", os.devnull, "--rootdir", mdir,
            "--exp-manifest", exp.manifest_path, *extra, checks]
     try:
@@ -223,10 +223,10 @@ def _arg(got, flag, value=None):
 
 
 def _probe(d, script, argv_of, extra, model, args):
-    """Run launcher `script` (with `args`) in the environment `extra` (a fake CLI first on its PATH records argv_of): (exit status, recorded argv or None). model None: PLAYTRACE_MODEL unset."""
+    """Run launcher `script` (with `args`) in the environment `extra` (a fake CLI first on its PATH records argv_of): (exit status, recorded argv or None). model None: GRUESIGHT_MODEL unset."""
     env = {"PATH": d + os.pathsep + "/usr/bin:/bin", "HOME": d, "FAKE_ARGV": argv_of, "TMPDIR": d, **extra}
     if model is not None:
-        env["PLAYTRACE_MODEL"] = model
+        env["GRUESIGHT_MODEL"] = model
     if os.path.exists(argv_of):
         os.remove(argv_of)
     r = subprocess.run([script, *args], env=env, capture_output=True, timeout=60)
@@ -240,7 +240,7 @@ def _fake(path, body):
 
 
 def _player_problems(exp, p):
-    """Why the launcher of player `p` (experiment.player_of) cannot run its model the way the relay will launch it: an argv probe with a fake CLI or fake `playtrace play`, then (unless
+    """Why the launcher of player `p` (experiment.player_of) cannot run its model the way the relay will launch it: an argv probe with a fake CLI or fake `gruesight play`, then (unless
     RELAY_CHILD replaces the launcher, as in tests) the checks that need the operator's own environment."""
     c, model, script = p["connector"], p["model"], os.path.join(REPO_ROOT, p["launcher"])
     if not os.access(script, os.X_OK):
@@ -249,7 +249,7 @@ def _player_problems(exp, p):
     with tempfile.TemporaryDirectory() as d:
         argv = os.path.join(d, "argv")
         os.mkdir(os.path.join(d, "run"))
-        fake_bin = os.path.join(d, "playtrace")
+        fake_bin = os.path.join(d, "gruesight")
         try:
             if c == "claude-cli":
                 _fake(os.path.join(d, "claude"), 'printf "%s\\n" "$@" > "$FAKE_ARGV"\n')
@@ -263,17 +263,17 @@ def _player_problems(exp, p):
                 _fake(fake_bin, '[ "$1" = mcp-timeouts ] && echo 1000\nexit 0\n')
                 os.mkdir(os.path.join(d, ".codex"))
                 open(os.path.join(d, ".codex", "auth.json"), "w").write("{}")
-                env = {"PLAYTRACE_BIN": fake_bin, "PLAYTRACE_RUN": os.path.join(d, "run"), "PLAYTRACE_WALL_SECS": str(p["wall_secs"])}
+                env = {"GRUESIGHT_BIN": fake_bin, "GRUESIGHT_RUN": os.path.join(d, "run"), "GRUESIGHT_WALL_SECS": str(p["wall_secs"])}
                 rc, got = _probe(d, script, argv, env, model, ["1", "probe", "--output-format", "json"])
                 if rc != 0 or not _arg(got, "-m", model):
                     out.append("the Codex launcher does not pass -m %s (exit %d)" % (model, rc))
                 rc, got = _probe(d, script, argv, env, None, ["1", "probe", "--output-format", "json"])
-            else:   # rig and langchain take the same settings: one passes them to `playtrace play`, the other to play.py through its own interpreter
+            else:   # rig and langchain take the same settings: one passes them to `gruesight play`, the other to play.py through its own interpreter
                 program = "play" if c == "rig" else os.path.join(os.path.dirname(script), "play.py")
                 _fake(fake_bin, 'printf "%s\\n" "$@" > "$FAKE_ARGV"\n')
-                env = {"PLAYTRACE_BIN": fake_bin, "PLAYTRACE_RUN": os.path.join(d, "run"), "PLAYTRACE_PROVIDER": p["provider"], "PLAYTRACE_MAX_COST_USD": "0.5",
-                       "PLAYTRACE_MAX_TOKENS": str(p["max_tokens"] or ""), "PLAYTRACE_BASE_URL": p["base_url"] or "", "PLAYTRACE_API_KEY_ENV": p["key_env"] or "",
-                       "PLAYTRACE_ALLOW_PAID": "1" if p["allow_paid"] else "", "PLAYTRACE_LANGCHAIN_PYTHON": fake_bin}
+                env = {"GRUESIGHT_BIN": fake_bin, "GRUESIGHT_RUN": os.path.join(d, "run"), "GRUESIGHT_PROVIDER": p["provider"], "GRUESIGHT_MAX_COST_USD": "0.5",
+                       "GRUESIGHT_MAX_TOKENS": str(p["max_tokens"] or ""), "GRUESIGHT_BASE_URL": p["base_url"] or "", "GRUESIGHT_API_KEY_ENV": p["key_env"] or "",
+                       "GRUESIGHT_ALLOW_PAID": "1" if p["allow_paid"] else "", "GRUESIGHT_LANGCHAIN_PYTHON": fake_bin}
                 rc, got = _probe(d, script, argv, env, model, ["1", "probe", "--output-format", "json"])
                 token_only = p["provider"] == "openai-chat" and bool(p["max_tokens"])
                 want_cost = not (c == "rig" and (p["provider"] == "nvidia" or token_only))
@@ -287,7 +287,7 @@ def _player_problems(exp, p):
                     out.append("the %s launcher does not call `play --provider %s --model %s ...` as the manifest says (exit %d)" % (c, p["provider"], model, rc))
                 rc, got = _probe(d, script, argv, env, None, ["1", "probe", "--output-format", "json"])
             if rc == 0 or got is not None:
-                out.append("the launcher starts a player with no PLAYTRACE_MODEL: it must refuse")
+                out.append("the launcher starts a player with no GRUESIGHT_MODEL: it must refuse")
         except (OSError, subprocess.TimeoutExpired) as e:
             out.append("the launcher could not be tried: %s" % e)
     if real and c == "codex-cli" and not _nonempty(os.path.expanduser("~/.codex/auth.json")):
@@ -329,7 +329,7 @@ def _play_flags_problems(exp):
 def launch_problems(exp):
     """Why the manifest's players cannot run the way the relay will launch them (a list; empty = they can). Checked before anything is spent, for every manifest (an exploratory run costs money too):
     `guards.model` is a non-empty string (the writer default), and each distinct player (experiment.player_of: connector, model, provider ...) passes `_player_problems`: its launcher, run
-    with a fake CLI first on its PATH, passes the model, and refuses to launch with no PLAYTRACE_MODEL; unless RELAY_CHILD replaces the launcher, the key variable or the Codex login must exist in
+    with a fake CLI first on its PATH, passes the model, and refuses to launch with no GRUESIGHT_MODEL; unless RELAY_CHILD replaces the launcher, the key variable or the Codex login must exist in
     this environment and, for rig, `play --help` must list the flags used. The declared note methods' models and ceilings against the guards are `note_method.guard_problems`."""
     import experiment   # the loader imports this module
     model = exp.m["guards"].get("model")

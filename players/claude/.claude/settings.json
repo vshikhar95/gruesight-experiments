@@ -1,7 +1,7 @@
 {
   "permissions": {
     "defaultMode": "dontAsk",
-    "allow": ["Bash(playtrace:*)"],
+    "allow": ["Bash(gruesight:*)"],
     "deny": ["Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep", "WebFetch", "WebSearch", "Agent", "Task", "Skill", "TodoWrite", "mcp__*"]
   },
   "disableAllHooks": true,

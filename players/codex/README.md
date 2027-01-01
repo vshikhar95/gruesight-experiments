@@ -1,19 +1,19 @@
-# Isolated Codex player through `playtrace mcp`
+# Isolated Codex player through `gruesight mcp`
 
 `config.toml` is complete and static (copied verbatim into a fresh `CODEX_HOME` per launch; `-m` overrides its placeholder model).
-It starts `playtrace mcp` from PATH and passes only the listed `PLAYTRACE_*` variables through (`env_vars`).
+It starts `gruesight mcp` from PATH and passes only the listed `GRUESIGHT_*` variables through (`env_vars`).
 
-    PLAYTRACE_BIN=... PLAYTRACE_ROLE=player PLAYTRACE_RUN=... PLAYTRACE_GAME=... ./run-child.sh <out-dir> <model> "Play."
+    GRUESIGHT_BIN=... GRUESIGHT_ROLE=player GRUESIGHT_RUN=... GRUESIGHT_GAME=... ./run-child.sh <out-dir> <model> "Play."
 
-`run-child.sh` links `~/.codex/auth.json` (never copied or printed), puts a `playtrace` symlink to `$PLAYTRACE_BIN` first on PATH,
+`run-child.sh` links `~/.codex/auth.json` (never copied or printed), puts a `gruesight` symlink to `$GRUESIGHT_BIN` first on PATH,
 and runs `codex exec` under `env -i` from an empty directory. The out-dir gets `codex.jsonl`, `last.txt`, the rollout log and the
-config used. A Stop hook in `config.toml` asks `playtrace resume-prompt` when the player wants to end, so it goes on in the same session until the run is over (`--dangerously-bypass-hook-trust`
-lets that one hook run in the fresh home, which has no other). If codex ended all the same, the launcher resumes the session (`codex exec resume <thread id>`) while `playtrace resume-prompt` says to, and writes the count to `resumes.txt`. A resumed exec sets `PLAYTRACE_RESUMED=1`, so its new MCP server does not call the run's last result unseen.
+config used. A Stop hook in `config.toml` asks `gruesight resume-prompt` when the player wants to end, so it goes on in the same session until the run is over (`--dangerously-bypass-hook-trust`
+lets that one hook run in the fresh home, which has no other). If codex ended all the same, the launcher resumes the session (`codex exec resume <thread id>`) while `gruesight resume-prompt` says to, and writes the count to `resumes.txt`. A resumed exec sets `GRUESIGHT_RESUMED=1`, so its new MCP server does not call the run's last result unseen.
 
 ## As a relay launcher: `relay-child.sh`
 
-`relay-child.sh <max-turns> <prompt> --output-format json` is the relay's contract. It runs `run-child.sh $PLAYTRACE_RUN/cycle/codex $PLAYTRACE_MODEL <prompt>`
-under the wall-clock limit `PLAYTRACE_WALL_SECS` (required; Codex has no turn or cost cap, and `<max-turns>` is ignored). At the limit it sends SIGTERM to the
+`relay-child.sh <max-turns> <prompt> --output-format json` is the relay's contract. It runs `run-child.sh $GRUESIGHT_RUN/cycle/codex $GRUESIGHT_MODEL <prompt>`
+under the wall-clock limit `GRUESIGHT_WALL_SECS` (required; Codex has no turn or cost cap, and `<max-turns>` is ignored). At the limit it sends SIGTERM to the
 whole process group (run-child.sh still copies the rollout and cleans up), then SIGKILL after 20 s. It always prints one Claude-shaped result JSON:
 
     {"type":"result","subtype":"success","total_cost_usd":0,"cost_basis":"subscription","num_turns":1,"stop_reason":"completed","is_error":false,
@@ -28,10 +28,10 @@ whole process group (run-child.sh still copies the rollout and cleans up), then 
 
 ## After the run
 
-A note method or a probe asks for one of two calls (`scripts/stage_c/note_method.py`). Both need `PLAYTRACE_RECORD` (`<run>/cycle/note` or `<run>/cycle/probe`), run under
-`PLAYTRACE_WALL_SECS`, and exit 1 when the call failed.
+A note method or a probe asks for one of two calls (`scripts/stage_c/note_method.py`). Both need `GRUESIGHT_RECORD` (`<run>/cycle/note` or `<run>/cycle/probe`), run under
+`GRUESIGHT_WALL_SECS`, and exit 1 when the call failed.
 
-- `relay-child.sh <max-turns> <prompt> --resume <thread id>` continues the player's own session with the tools of the role it now has (`PLAYTRACE_ROLE=reflect`: the notes). Each launch has
+- `relay-child.sh <max-turns> <prompt> --resume <thread id>` continues the player's own session with the tools of the role it now has (`GRUESIGHT_ROLE=reflect`: the notes). Each launch has
   a fresh `CODEX_HOME`, so `session.py` puts the session's file together again from the rollouts the run kept.
 - `RUN_MODE=writer relay-child.sh ...` is a fresh question, with no game server. Codex cannot be started without its built-in tools (`apply_patch`, `clock__curr_time`, the MCP resource
   tools), so it is not strictly free of tools: the sandbox is read-only and the folder empty, and the trace check rejects a run in which it called one other than the clock.

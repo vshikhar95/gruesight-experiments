@@ -21,7 +21,7 @@ import json, os, re, subprocess, sys, time
 
 
 def write_trace(run, provider, reflect, sc, calls):
-    """The run's trace in the format of the connector that PLAYTRACE_PROVIDER names, one model response per call: the tool loop's own log, a Codex
+    """The run's trace in the format of the connector that GRUESIGHT_PROVIDER names, one model response per call: the tool loop's own log, a Codex
     rollout, or Claude Code's OTLP events (also for the reflect role, whichever player it follows)."""
     if sc.get("no_trace"):
         return
@@ -41,11 +41,11 @@ def write_trace(run, provider, reflect, sc, calls):
     elif provider == "openai" and not reflect:
         rows = [{"type": "session_meta", "payload": {"cli_version": "0.163.0"}}, {"type": "turn_context", "payload": {"model": model}}]
         for i, c in enumerate(calls):
-            script = "text(await tools.%s%s(%s));" % ("" if c.get("bad") else "mcp__playtrace__", c["name"], json.dumps(c["args"]))
+            script = "text(await tools.%s%s(%s));" % ("" if c.get("bad") else "mcp__gruesight__", c["name"], json.dumps(c["args"]))
             rows.append({"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input": script, "call_id": c["id"]}})
             if not c.get("bad"):
-                rows.append({"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "McpToolCall", "id": c["id"], "server": "playtrace", "tool": c["name"], "arguments": c["args"],
-                             "status": "failed" if c["err"] else "completed", "result": {"content": [{"type": "text", "text": c["text"]}], "isError": c["err"], "_meta": {"playtrace/envelope": c["env"]}}}}})
+                rows.append({"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "McpToolCall", "id": c["id"], "server": "gruesight", "tool": c["name"], "arguments": c["args"],
+                             "status": "failed" if c["err"] else "completed", "result": {"content": [{"type": "text", "text": c["text"]}], "isError": c["err"], "_meta": {"gruesight/envelope": c["env"]}}}}})
             rows.append({"type": "token_usage_record", "timestamp": now(), "payload": {"response_id": "resp-%d" % i, "usage": {"input_tokens": 10, "cached_input_tokens": 0, "output_tokens": 2}}})   # in a fast game Codex writes a response's usage after its calls have finished
         put("cycle/codex/rollout-stub.jsonl", rows)
         put("cycle/codex/codex.jsonl", [{"type": "thread.started", "thread_id": "stub"}, {"type": "turn.completed"}])
@@ -58,7 +58,7 @@ def write_trace(run, provider, reflect, sc, calls):
         for i, c in enumerate(calls):
             req = "req-%d-%d" % (os.getpid(), i)
             event("api_request", request_id=req, model=model or "", input_tokens=10, output_tokens=2, cache_read_tokens=0, cost_usd_micros=0, duration_ms=1)
-            tool = {"tool_name": c["name"]} if c.get("bad") else {"tool_name": "mcp_tool", "tool_parameters": json.dumps({"mcp_server_name": "playtrace", "mcp_tool_name": c["name"]})}
+            tool = {"tool_name": c["name"]} if c.get("bad") else {"tool_name": "mcp_tool", "tool_parameters": json.dumps({"mcp_server_name": "gruesight", "mcp_tool_name": c["name"]})}
             event("tool_result", request_id=req, tool_use_id=c["id"], success="false" if c["err"] else "true", duration_ms=1, tool_input=json.dumps(c["args"]), **tool)
         event("api_request", request_id="req-%d-end" % os.getpid(), model=model or "", input_tokens=10, output_tokens=2, cache_read_tokens=0, cost_usd_micros=0, duration_ms=1)
         event("assistant_response", request_id="req-%d-end" % os.getpid(), response=sc.get("result", "played"))
@@ -72,7 +72,7 @@ def expand(s, env):
 
 class Client:
     def __init__(self, profile, env):
-        cfg = json.load(open(os.path.join(profile, ".mcp.json")))["mcpServers"]["playtrace"]
+        cfg = json.load(open(os.path.join(profile, ".mcp.json")))["mcpServers"]["gruesight"]
         argv = [expand(cfg["command"], env)] + [expand(a, env) for a in cfg.get("args", [])]
         self.p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, text=True)
         self.next, self.calls = 1, []
@@ -102,7 +102,7 @@ class Client:
         i = "toolu_stub_%d_%d" % (os.getpid(), self.next)
         r = self.request("tools/call", {"name": name, "arguments": args, "_meta": {"claudecode/toolUseId": i}})
         err, text = bool(r.get("isError")), "".join(c.get("text", "") for c in r.get("content", []))
-        self.calls.append({"id": i, "name": name, "args": args, "err": err, "text": text, "env": (r.get("_meta") or {}).get("playtrace/envelope")})
+        self.calls.append({"id": i, "name": name, "args": args, "err": err, "text": text, "env": (r.get("_meta") or {}).get("gruesight/envelope")})
         return err, text
 
     def close(self):
@@ -160,7 +160,7 @@ def main(profile, script):
     if sc.get("max_turns"):
         subtype = "error_max_turns"
     c.close()
-    write_trace(env["PLAYTRACE_RUN"], env.get("PLAYTRACE_PROVIDER"), "step" not in c.tools, sc, c.calls)
+    write_trace(env["GRUESIGHT_RUN"], env.get("GRUESIGHT_PROVIDER"), "step" not in c.tools, sc, c.calls)
     out = {"type": "result", "subtype": subtype, "is_error": subtype != "success", "num_turns": calls + 1, "result": sc.get("result", "played"),
            "modelUsage": {sc["model"]: {}} if sc.get("model") else {}}
     if sc.get("sid"):

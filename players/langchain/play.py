@@ -1,7 +1,7 @@
-"""One game played by a model on LangChain's agent loop (`create_agent`), with the tools of `playtrace mcp` and nothing else. Started by run-child.sh; see README.md.
+"""One game played by a model on LangChain's agent loop (`create_agent`), with the tools of `gruesight mcp` and nothing else. Started by run-child.sh; see README.md.
 
 LangChain owns the loop, the provider's wire format and the retries. This file adds only what an experiment needs around it (`Referee`): the limits, one tool call at a time,
-and the record. The record is the built-in tool loop's own (`<run>/play/log.jsonl`, `transcript.jsonl`, `config.json`), so `playtrace turns ingest` and trace_check.py read it as they are."""
+and the record. The record is the built-in tool loop's own (`<run>/play/log.jsonl`, `transcript.jsonl`, `config.json`), so `gruesight turns ingest` and trace_check.py read it as they are."""
 import argparse
 import asyncio
 import contextlib
@@ -44,7 +44,7 @@ NVIDIA_HOST = "integrate.api.nvidia.com"
 
 
 def is_valid_key_env(name):
-    return bool(KEY_ENV_RE.fullmatch(name)) and name not in UNSAFE_KEY_ENVS and not name.startswith(("LD_", "DYLD_", "PYTHON", "PLAYTRACE_"))
+    return bool(KEY_ENV_RE.fullmatch(name)) and name not in UNSAFE_KEY_ENVS and not name.startswith(("LD_", "DYLD_", "PYTHON", "GRUESIGHT_"))
 
 
 def url_host(url):
@@ -55,9 +55,9 @@ def is_openrouter_host(url):
     host = url_host(url)
     return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 # what the MCP server gets of our environment (players/codex/config.toml has the same list): never a key
-SERVER_ENV = ("HOME", "PATH", "PLAYTRACE_WORKSPACE", "PLAYTRACE_ROLE", "PLAYTRACE_RUN", "PLAYTRACE_GAME", "PLAYTRACE_NOTEBOOK", "PLAYTRACE_NOTES_MODE", "PLAYTRACE_EXPERIENCE_SINCE_FORK",
-              "PLAYTRACE_MEMORY_WRITE", "PLAYTRACE_NOTE_SOURCE", "PLAYTRACE_ADAPTER_STDERR")
-MAX_TOOL_ERRORS = 5   # in a row, as in `playtrace play`
+SERVER_ENV = ("HOME", "PATH", "GRUESIGHT_WORKSPACE", "GRUESIGHT_ROLE", "GRUESIGHT_RUN", "GRUESIGHT_GAME", "GRUESIGHT_NOTEBOOK", "GRUESIGHT_NOTES_MODE", "GRUESIGHT_EXPERIENCE_SINCE_FORK",
+              "GRUESIGHT_MEMORY_WRITE", "GRUESIGHT_NOTE_SOURCE", "GRUESIGHT_ADAPTER_STDERR")
+MAX_TOOL_ERRORS = 5   # in a row, as in `gruesight play`
 MODEL_TIMEOUT_SECS = 300
 BAD_JSON = 'error[usage]: the arguments for `%s` are not valid JSON\nnothing ran\nfix: send one JSON object, e.g. {"action": "hold <button> 10"}'
 STOPPED = "nothing ran: the session is over"
@@ -201,7 +201,7 @@ class Referee(AgentMiddleware):
     async def intercept(self, request, handler):
         """Around the MCP call itself: keep the machine envelope, which LangChain drops."""
         result = await handler(request)
-        self.envelope = (result.meta or {}).get("playtrace/envelope")
+        self.envelope = (result.meta or {}).get("gruesight/envelope")
         return result
 
     async def awrap_tool_call(self, request, handler):
@@ -233,8 +233,8 @@ class Referee(AgentMiddleware):
             self.stop = "max_tool_errors"
 
 
-def playtrace(*args):
-    return subprocess.run([os.environ["PLAYTRACE_BIN"], *args], capture_output=True, text=True, check=True).stdout
+def gruesight(*args):
+    return subprocess.run([os.environ["GRUESIGHT_BIN"], *args], capture_output=True, text=True, check=True).stdout
 
 
 def run_config(run):
@@ -307,10 +307,10 @@ async def talk(a, ref, tools, system, messages, text, key_env):
 
 @contextlib.asynccontextmanager
 async def server(ref, info, *args):
-    """(the server's instructions, its tools as LangChain tools) of `playtrace mcp` for this process's PLAYTRACE_* binding."""
+    """(the server's instructions, its tools as LangChain tools) of `gruesight mcp` for this process's GRUESIGHT_* binding."""
     env = {k: os.environ[k] for k in SERVER_ENV if os.environ.get(k)}
     me = Implementation(name="langchain", version=info["versions"]["langchain"])
-    async with stdio_client(StdioServerParameters(command=os.environ["PLAYTRACE_BIN"], args=["mcp", *args], env=env)) as pipes, ClientSession(*pipes, client_info=me) as session:
+    async with stdio_client(StdioServerParameters(command=os.environ["GRUESIGHT_BIN"], args=["mcp", *args], env=env)) as pipes, ClientSession(*pipes, client_info=me) as session:
         instructions = (await session.initialize()).instructions
         tools = await load_mcp_tools(session, tool_interceptors=[ref.intercept])
         info["tools"] = [t.name for t in tools]
@@ -320,11 +320,11 @@ async def server(ref, info, *args):
 async def play(a, run, ref, info, key_env):
     """Play until the run closes, a limit is hit or the model stops; returns why. `info` collects what config.json records about the session."""
     # the system prompt is the one renderer's; its notebook line follows the note tools the server offers for the same two variables
-    reads = bool(os.environ.get("PLAYTRACE_NOTEBOOK"))
-    prompt = json.loads(playtrace("prompt", "--transport", "mcp", "--acts", "1", "--run", str(run), "--json", *["--notebook-read"] * reads,
-                                  *["--notebook-write"] * (reads and os.environ.get("PLAYTRACE_MEMORY_WRITE") != "off")))
+    reads = bool(os.environ.get("GRUESIGHT_NOTEBOOK"))
+    prompt = json.loads(gruesight("prompt", "--transport", "mcp", "--acts", "1", "--run", str(run), "--json", *["--notebook-read"] * reads,
+                                  *["--notebook-write"] * (reads and os.environ.get("GRUESIGHT_MEMORY_WRITE") != "off")))
     prompt.update(user=a.prompt, user_sha256=sha(a.prompt))
-    recorded = run / "play" / "prompt.json"   # `playtrace mcp` copies it into the run's surface.json
+    recorded = run / "play" / "prompt.json"   # `gruesight mcp` copies it into the run's surface.json
     recorded.write_text(json.dumps(prompt))
     before = set((run / "cycle").glob("surface*.json"))
     async with server(ref, info, "--client-model", a.model, "--prompt-json", str(recorded)) as (instructions, tools):
@@ -333,12 +333,12 @@ async def play(a, run, ref, info, key_env):
         info.update(template_id=prompt["template_id"], system_sha256=sha(system), user_sha256=prompt["user_sha256"], resumes=0)
         ref.say(role="system", text=system)
         messages = await talk(a, ref, tools, system, [], a.prompt, key_env)
-        # the model stopped calling tools: playtrace asks it to go on until the run is over, by the rule every player gets
-        while not ref.stop and (text := playtrace("resume-prompt", str(run)).strip()):
+        # the model stopped calling tools: gruesight asks it to go on until the run is over, by the rule every player gets
+        while not ref.stop and (text := gruesight("resume-prompt", str(run)).strip()):
             info["resumes"] += 1
             messages = await talk(a, ref, tools, system, messages, text, key_env)
     for f in set((run / "cycle").glob("surface*.json")) - before:
-        playtrace("surface-fill", str(f), "--tool-names-seen", ",".join(info["tools"]), "--source", "the tools given to create_agent", "--client-json", json.dumps({"provider": a.provider, **info["versions"]}))
+        gruesight("surface-fill", str(f), "--tool-names-seen", ",".join(info["tools"]), "--source", "the tools given to create_agent", "--client-json", json.dumps({"provider": a.provider, **info["versions"]}))
     return ref.stop or ("model_done" if ref.totals["acts"] else "no_tool_calls")
 
 
@@ -374,7 +374,7 @@ def main():
     p.add_argument("--resume", metavar="SESSION", help="continue the session of the run's player with this prompt")
     p.add_argument("--ask", action="store_true", help="a fresh question with no tools and no run")
     a = p.parse_args()
-    # the money and key rules of `playtrace play`, before anything is sent
+    # the money and key rules of `gruesight play`, before anything is sent
     if a.base_url and a.provider != "openrouter" and is_openrouter_host(a.base_url):
         raise SystemExit("play.py: use --provider openrouter for openrouter.ai so OpenRouter's paid-model spend guard applies")
     if a.base_url and a.provider == "local" and url_host(a.base_url) not in LOOPBACK_HOSTS:
@@ -392,8 +392,8 @@ def main():
     key = a.api_key_env if a.api_key_env is not None else PROVIDERS[a.provider][1]
     if key and not os.environ.get(key):
         raise SystemExit("play.py: %s is not set" % key)
-    record = Path(os.environ["PLAYTRACE_RECORD"]).resolve() if a.resume or a.ask else None   # <run>/cycle/note or probe
-    run = record.parents[1] if record else Path(os.environ["PLAYTRACE_RUN"]).resolve()
+    record = Path(os.environ["GRUESIGHT_RECORD"]).resolve() if a.resume or a.ask else None   # <run>/cycle/note or probe
+    run = record.parents[1] if record else Path(os.environ["GRUESIGHT_RUN"]).resolve()
     record = record or run / "play"
     info, cfg, started = {"versions": versions()}, run_config(run), now()
     folders = earlier(run, record) if a.resume else []

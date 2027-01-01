@@ -1,10 +1,10 @@
 # Isolated Codex player config, complete and static: run-child.sh copies it verbatim into a fresh CODEX_HOME.
-# `model` is a placeholder that `-m` overrides. The MCP server is found on PATH (the launcher puts a dir with a `playtrace`
-# symlink to the pinned binary first) and reads its binding from the PLAYTRACE_* variables listed in env_vars.
+# `model` is a placeholder that `-m` overrides. The MCP server is found on PATH (the launcher puts a dir with a `gruesight`
+# symlink to the pinned binary first) and reads its binding from the GRUESIGHT_* variables listed in env_vars.
 # Every other source Codex reads is off: AGENTS.md (project_doc_max_bytes = 0), skills (bundled and ~/.agents/skills),
 # plugins, apps, memories, multi-agent, web search, shell, goals, image generation, view_image, history, analytics, update check.
 # Still visible (no config key found, Codex 0.163): apply_patch, clock__curr_time, list_mcp_resources, list_mcp_resource_templates, read_mcp_resource. No profiles, no notify.
-# The MCP tool timeout is not here: it depends on the run, so run-child.sh passes `-c mcp_servers.playtrace.tool_timeout_sec=N` from `playtrace mcp-timeouts`.
+# The MCP tool timeout is not here: it depends on the run, so run-child.sh passes `-c mcp_servers.gruesight.tool_timeout_sec=N` from `gruesight mcp-timeouts`.
 # Project .codex/ config only loads for trusted projects, and a fresh CODEX_HOME trusts none.
 model = "gpt-6-luna"
 approval_policy = "never"
@@ -38,16 +38,16 @@ include_instructions = false
 [skills.bundled]
 enabled = false
 
-# The only hook: when the player wants to stop, playtrace says to go on until the run is over (run-child.sh passes --dangerously-bypass-hook-trust: a fresh home trusts none).
+# The only hook: when the player wants to stop, gruesight says to go on until the run is over (run-child.sh passes --dangerously-bypass-hook-trust: a fresh home trusts none).
 [[hooks.Stop]]
 [[hooks.Stop.hooks]]
 type = "command"
-command = '[ -z "$PLAYTRACE_RUN" ] || playtrace resume-prompt "$PLAYTRACE_RUN" --hook'
+command = '[ -z "$GRUESIGHT_RUN" ] || gruesight resume-prompt "$GRUESIGHT_RUN" --hook'
 timeout = 60
 
-[mcp_servers.playtrace]
-command = "playtrace"
+[mcp_servers.gruesight]
+command = "gruesight"
 args = ["mcp"]
-env_vars = ["PLAYTRACE_WORKSPACE", "PLAYTRACE_ROLE", "PLAYTRACE_RUN", "PLAYTRACE_GAME", "PLAYTRACE_NOTEBOOK", "PLAYTRACE_NOTES_MODE", "PLAYTRACE_EXPERIENCE_SINCE_FORK", "PLAYTRACE_MEMORY_WRITE", "PLAYTRACE_NOTE_SOURCE", "PLAYTRACE_ADAPTER_STDERR", "PLAYTRACE_RESUMED"]
+env_vars = ["GRUESIGHT_WORKSPACE", "GRUESIGHT_ROLE", "GRUESIGHT_RUN", "GRUESIGHT_GAME", "GRUESIGHT_NOTEBOOK", "GRUESIGHT_NOTES_MODE", "GRUESIGHT_EXPERIENCE_SINCE_FORK", "GRUESIGHT_MEMORY_WRITE", "GRUESIGHT_NOTE_SOURCE", "GRUESIGHT_ADAPTER_STDERR", "GRUESIGHT_RESUMED"]
 required = true
 default_tools_approval_mode = "approve"

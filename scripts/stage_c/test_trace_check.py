@@ -122,7 +122,7 @@ def test_the_recorded_codex_attempt_to_write_a_file(tmp_path):
 
 @pytest.mark.parametrize("script,problem", [
     ("text(await tools.exec_command({cmd: 'ls'}))", "exec_command"),
-    ("const t = tools; await t.mcp__playtrace__look({})", "exec (a script that can reach any tool)"),
+    ("const t = tools; await t.mcp__gruesight__look({})", "exec (a script that can reach any tool)"),
     ("await tools['apply' + '_patch']('x')", "exec (a script that can reach any tool)"),
     ("for (const t of ALL_TOOLS) await tools[t.name]({})", "exec (a script that can reach any tool)"),
     ("await tools.mcp__other__read({})", "mcp__other__read"),
@@ -134,9 +134,9 @@ def test_a_planted_call_in_a_codex_script(tmp_path, script, problem):
 
 
 @pytest.mark.parametrize("script", [
-    "text('my tools are few'); // the tools I have\nawait tools.mcp__playtrace__step({action: \"it's\"})",
+    "text('my tools are few'); // the tools I have\nawait tools.mcp__gruesight__step({action: \"it's\"})",
     "text(ALL_TOOLS.filter(x => /play|game|step|look/i.test(x.name+\" \"+x.description)))",   # how gpt-6-luna began every real run
-    "await tools?.mcp__playtrace__look({}); await tools.clock__curr_time({})"])
+    "await tools?.mcp__gruesight__look({}); await tools.clock__curr_time({})"])
 def test_a_script_that_keeps_to_the_game_is_no_false_alarm(tmp_path, script):
     codex(tmp_path, script)
     assert check(tmp_path, "codex-cli")["ok"]
@@ -182,7 +182,7 @@ def test_an_attempt_only_claudes_session_file_has(tmp_path):
     home = tmp_path / "home"
     (tmp_path / "cycle/claude.json").write_text('{"session_id": "abc-1"}')
     use = lambda n: {"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "x"}, {"type": "tool_use", "name": n, "input": {}}]}}
-    write(home / "projects/p/abc-1.jsonl", [{"type": "user", "message": {"content": "Play."}}, use("mcp__playtrace__step")])
+    write(home / "projects/p/abc-1.jsonl", [{"type": "user", "message": {"content": "Play."}}, use("mcp__gruesight__step")])
     r = trace_check.check(str(tmp_path), "claude-cli", home=str(home))
     assert r["ok"] and r["calls"]["step"] == 4 and "the client's session file" in r["files"], r
     write(home / "projects/p/abc-1.jsonl", [use("Read")])   # a tool that was never offered: no OTel event says so

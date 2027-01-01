@@ -8,4 +8,4 @@ __pycache__/
 .env.*
 .claude/worktrees/
 .vscode/
-_playtrace/
+_gruesight/
