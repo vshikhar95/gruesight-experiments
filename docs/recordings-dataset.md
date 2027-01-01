@@ -1,7 +1,7 @@
 # Raw recordings dataset
 
-Raw recordings do not go in git. They are planned as a Hugging Face dataset (issue #5).
-Nothing is uploaded yet, and an upload needs the owner's approval.
+Raw recordings do not go in git. They are in the Hugging Face dataset `gruesight/recordings` (issue #5).
+It was uploaded as private on 2027-01-01. Making it public needs the owner's approval and a licence.
 
 `scripts/build_recordings_dataset.py` builds the folder to upload from recordings on local disk:
 
@@ -53,4 +53,4 @@ commit and refuses these runs. From a copy of the run folder:
 On 2027-01-01 all 99 run folders built by the script replayed with matching hashes and events
 on Linux (58 Brogue, 41 Slay the Web, the Nemotron runs among them).
 
-Before an upload: settle the other terms listed in issue #5 and finish the dataset card.
+Before it goes public: pick a licence and finish the dataset card.
