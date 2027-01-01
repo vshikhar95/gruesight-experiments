@@ -39,10 +39,13 @@ because its provider's terms have not been read. For the current recordings:
 
 ## Replaying a run from the dataset
 
-A run replays only with the adapter it was recorded with. From a copy of the run folder, with
-`playtrace` built and the game fetched at the commit below:
+A run replays only with the adapter it was recorded with. These runs were recorded before
+`playtrace` was renamed to [Gruesight](https://github.com/vshikhar95/gruesight), so check out the
+commit below in that repository, build it (the command there is still `playtrace`) and fetch the
+game with that build. A renamed build, or one at the `pre-rename` tag, fetches a different game
+commit and refuses these runs. From a copy of the run folder:
 
-| Runs | `playtrace` commit | Fetched game commit |
+| Runs | `gruesight` commit | Fetched game commit |
 |---|---|---|
 | Slay the Web | `c3459b9` | `cab4f993` |
 | Brogue dungeons | `9b9c80f` | `a9adac61` |
