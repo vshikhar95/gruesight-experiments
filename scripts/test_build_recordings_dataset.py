@@ -75,3 +75,25 @@ def test_excluded_paths_are_left_out(tmp_path):
     write(source, "1-drop/inputs.jsonl", "{}\n")
     manifest, _ = dataset.build([("game", source)], tmp_path / "out", exclude=["-drop/"])
     assert [entry["path"] for entry in manifest] == ["game/1-keep/inputs.jsonl"]
+
+
+def test_finds_openai_keys_and_international_addresses(tmp_path):
+    source = tmp_path / "runs"
+    write(source, "1-a/log.jsonl", "api_key=sk-proj-" + "a1" * 24 + "\n")
+    write(source, "1-a/rules.txt", "alice@example.co.uk\n")
+    write(source, "1-a/prompt.txt", "alice@example.fr\n")
+    _, problems = dataset.build([("game", source)], tmp_path / "out")
+    assert sorted(problems) == [
+        "email left in game/1-a/prompt.txt",
+        "email left in game/1-a/rules.txt",
+        "key left in game/1-a/log.jsonl",
+    ]
+
+
+def test_joins_study_tables_without_a_final_newline(tmp_path):
+    first = write(tmp_path / "a", "games.jsonl", '{"seed":1}')
+    second = write(tmp_path / "b", "games.jsonl", '{"seed":2}\n')
+    out = tmp_path / "out"
+    dataset.build([("game", first), ("game", second)], out)
+    rows = (out / "game/games.jsonl").read_text().splitlines()
+    assert [json.loads(row)["seed"] for row in rows] == [1, 2]

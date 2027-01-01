@@ -44,12 +44,13 @@ MASKS = (
 )
 LEAKS = {
     "home path": re.compile(r"(?:/(?:Users|home)/|[/\s\"]-(?:Users|home)-)(?!user\b)[A-Za-z0-9._-]+"),
-    # a dot-separated domain ending in letters; game maps such as "..@SS.SSRSSS" do not match
+    # any lower-case or upper-case domain ending; game maps such as "..@SS.SSRSSS" have no letter
+    # or digit before the "@"
     "email": re.compile(
-        r"[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|dev|in|edu)\b"
+        r"[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b"
     ),
     "key": re.compile(
-        r"sk-(?:or-v1|ant)-[A-Za-z0-9_-]{8,}|nvapi-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}"
+        r"\bsk-(?:(?:or-v1|ant|proj|svcacct|admin)-[A-Za-z0-9_-]{8,}|[A-Za-z0-9]{32,})|nvapi-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}"
         r"|hf_[A-Za-z0-9]{20,}|Bearer [A-Za-z0-9._-]{16,}"
     ),
 }
@@ -134,6 +135,8 @@ def build(sets, out: Path, owner_games: bool = False, forbid=(), exclude=()):
             if target in written:
                 before = (out / target).read_bytes()
                 if path.name == "games.jsonl":
+                    if before and not before.endswith(b"\n"):
+                        before += b"\n"
                     data = before + b"".join(
                         line for line in data.splitlines(keepends=True) if line not in before
                     )
