@@ -2,7 +2,7 @@
 # The relay: runs an experiment. For every planned run it forks the plan's checkpoint run at its tick (the arm's settings plus the `[store]` table the manifest asks for),
 # starts the run's daemon, launches one isolated AI player (the arm's connector from the manifest's `[player]` tables, default Claude through players/claude-mcp), ends the run, runs the arm's note method after it,
 # checks it (export, replay, leak check) and writes one ledger row. At the end `experiment.py finish` verifies and seals.
-# usage: relay.sh --experiment experiment.toml     (PLAYTRACE_WORKSPACE must name the workspace: the relay has no fallback)
+# usage: relay.sh --experiment experiment.toml     (GRUESIGHT_WORKSPACE must name the workspace: the relay has no fallback)
 #   experiment.py computes the plan in memory (writer chains first, then the readers interleaved by seed_order). The experiment directory is
 #   <workspace>/experiments/<game>/<name> (design D14): bin/ (the pinned binary: sha256 and git commit beside it), notebooks/, scratch/. Each session forks its
 #   checkpoint run at the checkpoint tick with --config <arm config + [store]> --notebook <nb> (writers: the chain's notebook, shared by the chain's writers;
@@ -11,10 +11,10 @@
 #   re-run (resume); an edited manifest is refused (exit 2).
 # The run: the harness enforces the step budget (the step that spends it closes the run) and the turn cap (3 x the budget unless the manifest says otherwise); the child
 #   gets --max-turns = the turn cap. After the child ends the relay reads its own result JSON: `error_max_turns` closes a run still open with `turn_cap`, any other
-#   early stop closes it `closed_by_harness`; a run the budget closed needs nothing. The prompt (`playtrace prompt --run`) names the step count only when the run shows it.
-# After the run: `playtrace export` into a scratch projection; replay, leak check (a disguised run) and agent-ingest run on it; the note method (note_method.py) and the
+#   early stop closes it `closed_by_harness`; a run the budget closed needs nothing. The prompt (`gruesight prompt --run`) names the step count only when the run shows it.
+# After the run: `gruesight export` into a scratch projection; replay, leak check (a disguised run) and agent-ingest run on it; the note method (note_method.py) and the
 #   row come from there. The ledger's run_id is the store id in <run>/run.id.
-# env: PLAYTRACE_WORKSPACE (required) RELAY_SRC_BIN (target/release/playtrace) RELAY_CHILD (script replacing the row's launcher, same arguments; for tests)
+# env: GRUESIGHT_WORKSPACE (required) RELAY_SRC_BIN (target/release/gruesight) RELAY_CHILD (script replacing the row's launcher, same arguments; for tests)
 #      OPENROUTER_API_KEY or NVIDIA_API_KEY (an arm that plays through that provider: its name in the player's env, its value on an inherited fd, never in an argv, a file or a log)
 #      RELAY_NO_OTEL=1 (no collector and no agent-ingest; cost from claude.json)
 #      RELAY_PILOT=1 (lets a note method run under the 0.10 reflect ceiling when the manifest's reflect ceiling is absent or still a string such as "3x pilot median")
@@ -27,7 +27,7 @@
 #       the comment at `lost_session`); a relay killed with SIGKILL leaves a run directory that the next start turns into the same line.
 #       One relay per experiment: after `start` the relay takes an exclusive flock on <experiment dir>/relay.lock (relay_lib `lock`, a holder process that ends with the relay) and
 #       refuses with exit 2 naming the other relay's pid when it is held; only then does it recover a leftover session. Everything it prints on stderr is also appended to
-#       <experiment dir>/relay.log. `playtrace run-counts` exits 3 for a run that is still open: only that status makes the relay close the run; any other failure is an error (exit 2).
+#       <experiment dir>/relay.log. `gruesight run-counts` exits 3 for a run that is still open: only that status makes the relay close the run; any other failure is an error (exit 2).
 #       PY (default <repo>/.venv/bin/python, made by `make venv`; it must have pytest) is the interpreter of every Python call.
 set -u
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
@@ -99,8 +99,8 @@ die() { DIE_MSG="$*"; echo "relay: $*" >&2; exit "${2:-2}"; }
 usage() { sed -n '2,12p' "$0" >&2; exit 2; }
 
 [ "${1:-}" = --experiment ] && [ $# -eq 2 ] && [ -f "$2" ] || usage
-[ -n "${PLAYTRACE_WORKSPACE:-}" ] || die "PLAYTRACE_WORKSPACE is not set: the relay has no fallback workspace"
-export PLAYTRACE_WORKSPACE
+[ -n "${GRUESIGHT_WORKSPACE:-}" ] || die "GRUESIGHT_WORKSPACE is not set: the relay has no fallback workspace"
+export GRUESIGHT_WORKSPACE
 MAN=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")   # absolute once, so no later cd breaks finish
 SENV=$("$PY" -I "$HERE/scripts/stage_c/experiment.py" env "$MAN") || exit 2
 eval "$SENV"
@@ -110,16 +110,16 @@ mkdir -p "$S_EXP" || exit 2
 LOGFIFO=$S_EXP/.relay-log.$$; mkfifo "$LOGFIFO" || exit 2
 ( trap '' INT TERM HUP; exec tee -a "$S_EXP/relay.log" ) < "$LOGFIFO" >&2 & LOGPID=$!   # it ignores the signals a process group gets: the relay's exit trap still has things to say
 exec 2> "$LOGFIFO"; rm -f "$LOGFIFO"
-# the workspace databases (`playtrace.db` via core, `experiments.db` via Python), then G2 before anything is spent: the freeze record, pins and `pre` tests must match
+# the workspace databases (`gruesight.db` via core, `experiments.db` via Python), then G2 before anything is spent: the freeze record, pins and `pre` tests must match
 # what runs. The binary the gate checks is the pinned copy once there is one, else the one this relay is about to pin. Any refusal is exit 6.
-DEFAULT_SRC_BIN=${RELAY_SRC_BIN:-${PLAYTRACE_BIN:-$(command -v playtrace 2>/dev/null || echo "$HERE/../playtrace/target/release/playtrace")}}
-if [ -f "$S_EXP/bin/playtrace" ]; then GATE_BIN=$S_EXP/bin/playtrace; else GATE_BIN=$DEFAULT_SRC_BIN; fi
-[ -x "$GATE_BIN" ] || die "no binary at $GATE_BIN (set PLAYTRACE_BIN or RELAY_SRC_BIN)"
+DEFAULT_SRC_BIN=${RELAY_SRC_BIN:-${GRUESIGHT_BIN:-$(command -v gruesight 2>/dev/null || echo "$HERE/../gruesight/target/release/gruesight")}}
+if [ -f "$S_EXP/bin/gruesight" ]; then GATE_BIN=$S_EXP/bin/gruesight; else GATE_BIN=$DEFAULT_SRC_BIN; fi
+[ -x "$GATE_BIN" ] || die "no binary at $GATE_BIN (set GRUESIGHT_BIN or RELAY_SRC_BIN)"
 # the pin is checked on the binary that would be pinned, before the gate and `start` record anything and before it is copied: a mismatch (exit 5) uses up no experiment name and leaves no stale copy in bin/
 case $(lib sha "$GATE_BIN") in "$S_PIN"*) ;; *) die "the binary $GATE_BIN is not the manifest's binary_pin $S_PIN" 5;; esac
-"$GATE_BIN" workspace init > /dev/null || die "playtrace workspace init failed for $PLAYTRACE_WORKSPACE"
-"$PY" -I "$HERE/scripts/stage_c/experiment.py" init || die "experiment.py init failed for $PLAYTRACE_WORKSPACE"
-PLAYTRACE_BIN=$GATE_BIN "$PY" -I "$HERE/scripts/stage_c/experiment.py" gate "$MAN" || { echo "relay: the start gate refused (exit 6)" >&2; exit 6; }
+"$GATE_BIN" workspace init > /dev/null || die "gruesight workspace init failed for $GRUESIGHT_WORKSPACE"
+"$PY" -I "$HERE/scripts/stage_c/experiment.py" init || die "experiment.py init failed for $GRUESIGHT_WORKSPACE"
+GRUESIGHT_BIN=$GATE_BIN "$PY" -I "$HERE/scripts/stage_c/experiment.py" gate "$MAN" || { echo "relay: the start gate refused (exit 6)" >&2; exit 6; }
 "$PY" -I "$HERE/scripts/stage_c/experiment.py" start "$MAN" || exit 2
 # one relay per experiment: an exclusive lock on <experiment directory>/relay.lock for the relay's whole life, held by a small Python process (relay_lib `lock`: flock, which the kernel
 # drops when the holder dies, so a stale lock cannot exist) that ends when this shell does. A second relay is refused here, before it recovers anything or runs `finish`.
@@ -135,11 +135,11 @@ LEDGER=$PLAN
 # the launcher pin: a sorted walk of players/claude-mcp (path and bytes), or, when an arm uses another connector, one sha over every pinned player folder; it goes into every ledger row
 LAUNCHER_SHA=$(lib launchersha "$PLAN") || exit 2
 mkdir -p "$EXP/bin" "$EXP/notebooks" "$EXP/scratch" || exit 2; EXP=$(cd "$EXP" && pwd); GAME=$(cd "$GAME" && pwd) || exit 2
-BIN=$EXP/bin/playtrace
+BIN=$EXP/bin/gruesight
 
 # --- pinned binary: copied once, checked before every session
 if [ ! -f "$BIN" ]; then
-  SRC=$DEFAULT_SRC_BIN; [ -x "$SRC" ] || die "no binary at $SRC (set PLAYTRACE_BIN or RELAY_SRC_BIN)"
+  SRC=$DEFAULT_SRC_BIN; [ -x "$SRC" ] || die "no binary at $SRC (set GRUESIGHT_BIN or RELAY_SRC_BIN)"
   cp "$SRC" "$BIN" && lib sha "$BIN" > "$EXP/bin/sha256" && git -C "$HERE" rev-parse HEAD > "$EXP/bin/commit" || die "cannot pin the binary"
 fi
 PIN_SHA=$(cat "$EXP/bin/sha256"); PIN_COMMIT=$(cat "$EXP/bin/commit")
@@ -157,7 +157,7 @@ recover_leftovers() {
       st=$(lib leftover "$LEDGER" "$d") || die "cannot tell what the run directory $d is" 2
       case $st in skip|recorded) continue;; esac
       read -r kind pidx idx rid <<< "$st"
-      fix="to do it by hand: playtrace daemon stop $d; playtrace close $d --reason closed_by_harness --game $GAME; playtrace workspace check --close-orphans; then run the relay again"
+      fix="to do it by hand: gruesight daemon stop $d; gruesight close $d --reason closed_by_harness --game $GAME; gruesight workspace check --close-orphans; then run the relay again"
       env -u CLAUDE_CODE_SESSION_ID "$BIN" daemon stop "$d" > /dev/null 2>&1
       if run_is_open "$d"; then
         env -u CLAUDE_CODE_SESSION_ID "$BIN" close "$d" --reason closed_by_harness --game "$GAME" > /dev/null 2>&1 || die "a session of this experiment was cut short and its run $d could not be closed ($fix)" 2
@@ -238,7 +238,7 @@ session() {
   local P_CONNECTOR P_MODEL P_PROVIDER P_BASEURL P_MAXTOKENS P_ALLOWPAID P_WALL P_PTRANSPORT P_LAUNCHER P_KEYENV
   eval "$pout"
   local PLAYER_MODEL=$P_MODEL LAUNCH=${RELAY_CHILD:-$P_LAUNCHER}
-  # the older Bash player (players/claude) can run any `playtrace` subcommand: it is a command prefix, not an isolated player, so no experiment runs it
+  # the older Bash player (players/claude) can run any `gruesight` subcommand: it is a command prefix, not an isolated player, so no experiment runs it
   case $(cd "$(dirname "$LAUNCH")" 2> /dev/null && pwd -P) in "$(cd "$HERE" && pwd -P)/players/claude") die "the launcher $LAUNCH is the Bash player (players/claude), which is not isolated: experiments play through players/claude-mcp, players/codex, players/langchain or players/rig" 2;; esac
   local t0; t0=$(lib now)
   local RUN
@@ -292,14 +292,14 @@ session() {
   local ev=() cenv=()
   local SJ=$RUN/cycle/claude.json   # the child's result JSON is written straight into the run's cycle directory: a relay that dies later can still read what the session cost
   [ -z "${RELAY_NO_OTEL:-}" ] && ev=("${OTEL_ENV[@]}")
-  { [ "$READ" = on ] || [ "$WRITE" = free ]; } && cenv+=(PLAYTRACE_NOTEBOOK="$nb")
-  cenv+=(PLAYTRACE_MEMORY_WRITE="$([ "$WRITE" = free ] && echo free || echo off)")
-  [ "$WINDOW" = fork ] && cenv+=(PLAYTRACE_EXPERIENCE_SINCE_FORK=1)
+  { [ "$READ" = on ] || [ "$WRITE" = free ]; } && cenv+=(GRUESIGHT_NOTEBOOK="$nb")
+  cenv+=(GRUESIGHT_MEMORY_WRITE="$([ "$WRITE" = free ] && echo free || echo off)")
+  [ "$WINDOW" = fork ] && cenv+=(GRUESIGHT_EXPERIENCE_SINCE_FORK=1)
   # the player's key (when the provider uses one): its NAME goes in the env, its VALUE on fd 7 from a builtin, so it is never in an argv, a file or a log
-  local kv=""; [ -z "$P_KEYENV" ] || { cenv+=(PLAYTRACE_KEY_ENV="$P_KEYENV" PLAYTRACE_KEY_FD=7); kv=${!P_KEYENV:-}; }
-  env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" TERM="${TERM:-xterm}" ${TMPDIR:+"TMPDIR=$TMPDIR"} PLAYTRACE_ADAPTER_STDERR="$SCR/adapter-stderr.log" PLAYTRACE_MODEL="$PLAYER_MODEL" \
-    PLAYTRACE_PROVIDER="$P_PROVIDER" PLAYTRACE_BASE_URL="$P_BASEURL" PLAYTRACE_API_KEY_ENV="$P_KEYENV" PLAYTRACE_MAX_COST_USD="$CEIL" PLAYTRACE_MAX_TOKENS="$P_MAXTOKENS" PLAYTRACE_ALLOW_PAID="$P_ALLOWPAID" PLAYTRACE_WALL_SECS="$P_WALL" \
-    PLAYTRACE_WORKSPACE="$PLAYTRACE_WORKSPACE" PLAYTRACE_BIN="$BIN" PLAYTRACE_ROLE=player PLAYTRACE_RUN="$RUN" PLAYTRACE_GAME="$GAME" \
+  local kv=""; [ -z "$P_KEYENV" ] || { cenv+=(GRUESIGHT_KEY_ENV="$P_KEYENV" GRUESIGHT_KEY_FD=7); kv=${!P_KEYENV:-}; }
+  env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" TERM="${TERM:-xterm}" ${TMPDIR:+"TMPDIR=$TMPDIR"} GRUESIGHT_ADAPTER_STDERR="$SCR/adapter-stderr.log" GRUESIGHT_MODEL="$PLAYER_MODEL" \
+    GRUESIGHT_PROVIDER="$P_PROVIDER" GRUESIGHT_BASE_URL="$P_BASEURL" GRUESIGHT_API_KEY_ENV="$P_KEYENV" GRUESIGHT_MAX_COST_USD="$CEIL" GRUESIGHT_MAX_TOKENS="$P_MAXTOKENS" GRUESIGHT_ALLOW_PAID="$P_ALLOWPAID" GRUESIGHT_WALL_SECS="$P_WALL" \
+    GRUESIGHT_WORKSPACE="$GRUESIGHT_WORKSPACE" GRUESIGHT_BIN="$BIN" GRUESIGHT_ROLE=player GRUESIGHT_RUN="$RUN" GRUESIGHT_GAME="$GAME" \
     ${cenv[@]+"${cenv[@]}"} ${ev[@]+"${ev[@]}"} "$LAUNCH" "$tcap" "$P" --output-format json \
     7< <(printf '%s' "$kv") < /dev/null > "$SJ" 2> "$RUN/cycle/claude.err"
   stop_collector

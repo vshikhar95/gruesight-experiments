@@ -1,4 +1,4 @@
-"""The experiment layer's CLI+JSON seam to core `playtrace`. It never opens `playtrace.db` directly.
+"""The experiment layer's CLI+JSON seam to core `gruesight`. It never opens `gruesight.db` directly.
 The binary path is always an argument here; the CLIs resolve it once with `resolve_bin`."""
 import json, os, shutil, subprocess
 from pathlib import Path
@@ -12,26 +12,26 @@ RUN_END_KEYS = ("goal", "lose", "tick_budget")   # printed after those, and only
 
 
 def pinned_bin(exp):
-    """The experiment's pinned binary, <experiment dir>/bin/playtrace (the relay's copy; exp.dir is <workspace>/experiments/<game>/<name>, design D14)."""
-    return os.path.join(str(exp.dir), "bin", "playtrace")
+    """The experiment's pinned binary, <experiment dir>/bin/gruesight (the relay's copy; exp.dir is <workspace>/experiments/<game>/<name>, design D14)."""
+    return os.path.join(str(exp.dir), "bin", "gruesight")
 
 
 def resolve_default_bin():
-    """Find a default `playtrace` binary: $PLAYTRACE_BIN, $RELAY_SRC_BIN, `playtrace` on PATH, or sibling ../playtrace/target/release/playtrace."""
-    for env_key in ("PLAYTRACE_BIN", "RELAY_SRC_BIN"):
+    """Find a default `gruesight` binary: $GRUESIGHT_BIN, $RELAY_SRC_BIN, `gruesight` on PATH, or sibling ../gruesight/target/release/gruesight."""
+    for env_key in ("GRUESIGHT_BIN", "RELAY_SRC_BIN"):
         v = os.environ.get(env_key)
         if v:
             return v
-    found = shutil.which("playtrace")
+    found = shutil.which("gruesight")
     if found:
         return found
-    sibling = Path(__file__).resolve().parents[3] / "playtrace" / "target" / "release" / "playtrace"
+    sibling = Path(__file__).resolve().parents[3] / "gruesight" / "target" / "release" / "gruesight"
     return str(sibling)
 
 
 def resolve_bin(exp):
-    """$PLAYTRACE_BIN, else the experiment's pinned binary."""
-    return os.environ.get("PLAYTRACE_BIN") or pinned_bin(exp)
+    """$GRUESIGHT_BIN, else the experiment's pinned binary."""
+    return os.environ.get("GRUESIGHT_BIN") or pinned_bin(exp)
 
 
 def version_info(bin, *, workspace, timeout=60):
@@ -69,20 +69,20 @@ def config_check(bin, path, *, workspace, timeout=60):
 
 
 def checkpoint_run_id(run_dir):
-    """The run id in <checkpoint run dir>/run.id (one line, 32 hex). A directory without it is an old run directory: refused, naming `playtrace import`."""
+    """The run id in <checkpoint run dir>/run.id (one line, 32 hex). A directory without it is an old run directory: refused, naming `gruesight import`."""
     try:
         with open(os.path.join(run_dir, "run.id")) as f:
             rid = f.read().strip()
     except OSError:
-        raise ExperimentError("checkpoint run %s has no run.id: import the old run directory first (`playtrace import`)" % run_dir) from None
+        raise ExperimentError("checkpoint run %s has no run.id: import the old run directory first (`gruesight import`)" % run_dir) from None
     if len(rid) != 32 or rid.strip("0123456789abcdef"):
         raise ExperimentError("checkpoint run %s: run.id is not one line of 32 hex characters" % run_dir)
     return rid
 
 
 def _env(workspace):
-    """The environment of a binary call: the caller's, with PLAYTRACE_WORKSPACE the experiment's own workspace (never whatever the caller's environment happens to hold)."""
-    return dict(os.environ, PLAYTRACE_WORKSPACE=str(workspace))
+    """The environment of a binary call: the caller's, with GRUESIGHT_WORKSPACE the experiment's own workspace (never whatever the caller's environment happens to hold)."""
+    return dict(os.environ, GRUESIGHT_WORKSPACE=str(workspace))
 
 
 def schema_sha(bin, *, workspace, timeout=60):
@@ -124,7 +124,7 @@ def notebook_holds(bin, path, entries, sha256, *, workspace, timeout=60):
 
 
 def workspace_init(bin, workspace, timeout=60):
-    """Initialize both `<workspace>/playtrace.db` (via `<bin> workspace init`) and `<workspace>/experiments.db` (via `exp_db.init_db`)."""
+    """Initialize both `<workspace>/gruesight.db` (via `<bin> workspace init`) and `<workspace>/experiments.db` (via `exp_db.init_db`)."""
     try:
         r = subprocess.run([str(bin), "workspace", "init"], capture_output=True, text=True, timeout=timeout, env=_env(workspace))
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -148,8 +148,8 @@ def write_note(bin, run_dir, game, notebook, text, source, env=None, replaces=No
 
 
 def recap(bin, run_dir, game, env=None, role="reflect", last_turns=10, timeout=120):
-    """`<bin> recap RUN --game G --last-turns N` as PLAYTRACE_ROLE=<role>: the closed run as a player may see it. Returns (exit status, stdout, stderr)."""
-    r = _tool(bin, ["recap", str(run_dir), "--game", str(game), "--last-turns", str(last_turns)], dict(env or {}, PLAYTRACE_ROLE=role), timeout)
+    """`<bin> recap RUN --game G --last-turns N` as GRUESIGHT_ROLE=<role>: the closed run as a player may see it. Returns (exit status, stdout, stderr)."""
+    r = _tool(bin, ["recap", str(run_dir), "--game", str(game), "--last-turns", str(last_turns)], dict(env or {}, GRUESIGHT_ROLE=role), timeout)
     return r.returncode, r.stdout, r.stderr
 
 

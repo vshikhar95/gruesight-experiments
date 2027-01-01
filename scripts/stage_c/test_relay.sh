@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Test of relay.sh against the mock adapter with a stub child that plays through MCP (no claude, no network, no OTel collector).
-# run: scripts/stage_c/test_relay.sh   (uses target/release/playtrace of this checkout; builds it if missing; PY = a python with pytest, as relay.sh needs)
+# run: scripts/stage_c/test_relay.sh   (uses target/release/gruesight of this checkout; builds it if missing; PY = a python with pytest, as relay.sh needs)
 # Every case runs `relay.sh --experiment` (gate -> start -> fork -> play through MCP -> note method -> ledger row -> finish) on a small manifest, exploratory unless the case is
 # about the freeze; case 8 freezes a real manifest after its plumbing run and case 11 plumbing-runs manifests of other plan shapes. The stub child is stub_child.sh (its control file is described in its header), its MCP
 # client is stub_mcp.py. ONLY="1 3" runs just those numbered cases. JOBS=4 runs four cases at a time, each in a process and a temporary folder of its own.
 set -u
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 if [ -z "${PY:-}" ]; then if [ -x "$HERE/.venv/bin/python" ]; then PY=$HERE/.venv/bin/python; else echo "test_relay: no .venv and PY is unset (run 'make venv', or set PY to a Python 3.11+ with pytest)" >&2; exit 2; fi; fi; export PY
-RB=${PLAYTRACE_BIN:-${RELAY_SRC_BIN:-$(command -v playtrace 2>/dev/null || echo "$HERE/../playtrace/target/release/playtrace")}}
-[ -x "$RB" ] || { echo "test_relay: no playtrace binary at $RB (set PLAYTRACE_BIN or build ../playtrace)" >&2; exit 2; }
-unset PLAYTRACE_BIN
+RB=${GRUESIGHT_BIN:-${RELAY_SRC_BIN:-$(command -v gruesight 2>/dev/null || echo "$HERE/../gruesight/target/release/gruesight")}}
+[ -x "$RB" ] || { echo "test_relay: no gruesight binary at $RB (set GRUESIGHT_BIN or build ../gruesight)" >&2; exit 2; }
+unset GRUESIGHT_BIN
 if [ "${JOBS:-1}" -gt 1 ] && [ -z "${ONLY:-}" ]; then   # the case numbers are read from this file, so a new case cannot be left out; xargs exits non-zero when any case failed
   L=$(mktemp -d "${TMPDIR:-/tmp}/relay-jobs.XXXXXX"); trap 'rm -rf "$L"' EXIT
   sed -n 's/^if want \([0-9]*\); then$/\1/p' "$0" > "$L/cases"; [ -s "$L/cases" ] || { echo "test_relay: found no cases in $0" >&2; exit 2; }
@@ -18,8 +18,8 @@ if [ "${JOBS:-1}" -gt 1 ] && [ -z "${ONLY:-}" ]; then   # the case numbers are r
 fi
 T=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/relay-test.XXXXXX")" && pwd -P); [ -n "${KEEP:-}" ] || trap 'rm -rf "$T"' EXIT
 GAME=$T/game; mkdir -p "$GAME"
-printf 'adapter = ["python3", "%s", "--flights"]\nhash_interval = 30\n' "$HERE/tests/mock_adapter.py" > "$GAME/playtrace.toml"
-export PLAYTRACE_WORKSPACE=$T/ws; mkdir -p "$PLAYTRACE_WORKSPACE"   # the workspace is NOT the game's runs folder: notebooks, the pinned binary and scratch live in it (design D14)
+printf 'adapter = ["python3", "%s", "--flights"]\nhash_interval = 30\n' "$HERE/tests/mock_adapter.py" > "$GAME/gruesight.toml"
+export GRUESIGHT_WORKSPACE=$T/ws; mkdir -p "$GRUESIGHT_WORKSPACE"   # the workspace is NOT the game's runs folder: notebooks, the pinned binary and scratch live in it (design D14)
 "$RB" workspace init || { echo "FAIL: workspace init"; exit 1; }
 "$PY" -I "$HERE/scripts/stage_c/experiment.py" init || { echo "FAIL: experiment init"; exit 1; }
 CTL=$T/ctl; STUB=$T/stub.sh
@@ -30,7 +30,7 @@ relay() { "$HERE/scripts/stage_c/relay.sh" --experiment "$ST/experiment.toml" > 
 fail() { echo "FAIL: $*"; tail -25 "$T/out.log" 2> /dev/null; exit 1; }
 pyc() { "$PY" -I - "$@"; }
 resetstub() { rm -f "$T"/wrapfail "$T"/wrapcount "$T"/holding "$T"/lcnt "$T"/pcnt "$T"/rcnt "$T"/bad "$T"/launch.* "$T"/cum.* "$T"/calls.* "$T"/script.* "$T"/out.[0-9]* "$T"/err.[0-9]*; }
-EXPDIR() { echo "$PLAYTRACE_WORKSPACE/experiments/${2:-game}/$1"; }
+EXPDIR() { echo "$GRUESIGHT_WORKSPACE/experiments/${2:-game}/$1"; }
 rows() { "$PY" -I "$HERE/scripts/stage_c/relay_lib.py" rows "$ST/experiment.toml"; }   # the ledger's rows, one JSON line each
 snap() { rows > "$T/rows.jsonl"; }
 NRAN=0 NSKIP=0
@@ -106,7 +106,7 @@ rows = [json.loads(l) for l in open(rows_f)]
 assert [r["idx"] for r in rows] == list(range(1, 8)), [r["idx"] for r in rows]
 assert [(r["role"], r["arm"], r["chain"]) for r in rows[:2]] == [("writer", "ref", 1)] * 2 and all(r["role"] == "reader" for r in rows[2:])
 sha = open(ed + "/bin/sha256").read().strip()
-assert sha == hashlib.sha256(open(ed + "/bin/playtrace", "rb").read()).hexdigest() and len(open(ed + "/bin/commit").read().strip()) == 40
+assert sha == hashlib.sha256(open(ed + "/bin/gruesight", "rb").read()).hexdigest() and len(open(ed + "/bin/commit").read().strip()) == 40
 h = hashlib.sha256()   # the launcher pin, computed again here: a sorted walk of players/claude-mcp, path and bytes
 base = here + "/players/claude-mcp"
 for p in sorted((os.path.join(d, f) for d, ds, fs in os.walk(base) for f in fs if f != ".DS_Store" and "__pycache__" not in d), key=lambda p: os.path.relpath(p, base)):
@@ -116,7 +116,7 @@ for r in rows:
     run = "%s/%s-st1-%s-%03d" % (runs, os.path.basename(ck), r["arm"], r["idx"])
     assert open(run + "/run.id").read().strip() == r["run_id"] and len(r["run_id"]) == 32, "the ledger's run_id is the store id, not a directory name"
     assert r["status"] == "ok" and r["end_reason"] == "step_budget" and r["steps"] == 6 and r["transport"] == "mcp", r   # spending the budget is the normal end
-    c = sqlite3.connect(os.environ["PLAYTRACE_WORKSPACE"] + "/playtrace.db")
+    c = sqlite3.connect(os.environ["GRUESIGHT_WORKSPACE"] + "/gruesight.db")
     turns = c.execute("SELECT DISTINCT source, model_requested, model_reported FROM model_turns WHERE run_id = ?", (r["run_id"],)).fetchall()
     links = c.execute("SELECT step_seq, step_link FROM turn_calls WHERE run_id = ? AND tool = 'step' ORDER BY turn_n, idx", (r["run_id"],)).fetchall()
     assert turns == [("claude_otel", "haiku", "claude-haiku-5-5")] and [l for _, l in links] == ["tool_use_id"] * 6 and len({s for s, _ in links}) == 6, (turns, links)
@@ -142,16 +142,16 @@ import json, os, sys
 T, ed, game = sys.argv[1:]
 env = dict(l.split("=", 1) for l in open(T + "/launch.1.env").read().splitlines())
 ok = {"HOME", "PATH", "USER", "LOGNAME", "TERM", "PWD", "SHLVL", "_", "__CF_USER_TEXT_ENCODING", "TMPDIR"}
-assert not [k for k in env if k not in ok and not k.startswith("PLAYTRACE_")], sorted(env)
+assert not [k for k in env if k not in ok and not k.startswith("GRUESIGHT_")], sorted(env)
 assert env.get("TMPDIR") == (os.environ.get("TMPDIR") or None), "the caller's TMPDIR, and only when it has one"
-assert env["PLAYTRACE_MODEL"] == "haiku", "the player's model is pinned from the manifest's guards.model, set by the relay"
-assert env["PLAYTRACE_BIN"] == ed + "/bin/playtrace" and env["PLAYTRACE_ROLE"] == "player" and env["PLAYTRACE_GAME"] == game and env["PLAYTRACE_WORKSPACE"] == os.environ["PLAYTRACE_WORKSPACE"]
-assert os.path.basename(env["PLAYTRACE_RUN"]).endswith("-st1-ref-001") and env["PLAYTRACE_NOTEBOOK"] == ed + "/notebooks/ref-c1.jsonl" and env["PLAYTRACE_MEMORY_WRITE"] == "free"
+assert env["GRUESIGHT_MODEL"] == "haiku", "the player's model is pinned from the manifest's guards.model, set by the relay"
+assert env["GRUESIGHT_BIN"] == ed + "/bin/gruesight" and env["GRUESIGHT_ROLE"] == "player" and env["GRUESIGHT_GAME"] == game and env["GRUESIGHT_WORKSPACE"] == os.environ["GRUESIGHT_WORKSPACE"]
+assert os.path.basename(env["GRUESIGHT_RUN"]).endswith("-st1-ref-001") and env["GRUESIGHT_NOTEBOOK"] == ed + "/notebooks/ref-c1.jsonl" and env["GRUESIGHT_MEMORY_WRITE"] == "free"
 assert open(T + "/launch.1.turns").read().strip() == "18" and open(T + "/launch.1.flags").read() == "--output-format json\n"
 log = [json.loads(l) for l in open(T + "/calls.1.log")]
 assert [c["tool"] for c in log] == ["look", "save_note"] + ["step"] * 6, [c["tool"] for c in log]
 env3 = dict(l.split("=", 1) for l in open(T + "/launch.3.env").read().splitlines())   # a reader (read preset): no note tool, no memory write
-assert env3["PLAYTRACE_MEMORY_WRITE"] == "off" and [c["tool"] for c in map(json.loads, open(T + "/calls.3.log"))] == ["look"] + ["step"] * 6
+assert env3["GRUESIGHT_MEMORY_WRITE"] == "off" and [c["tool"] for c in map(json.loads, open(T + "/calls.3.log"))] == ["look"] + ["step"] * 6
 EOF
 # test_finish_runs_on_every_exit, normal exit: the study ran to its end (exit 0), so `finish` verified and sealed it, and wrote status.json
 [ "$(sj st1 state)" = complete ] && [ "$(sj st1 sealed)" = true ] && [ "$(sj st1 rows)" = 7 ] && [ "$(sj st1 planned)" = 7 ] || fail "finish at the normal exit: $(cat "$ED/status.json")"
@@ -205,21 +205,21 @@ one uc COST=
 one ce COST=0.5
 [ "$RC" = 4 ] && [ "$(nrows)" = 1 ] && [ "$(sj ce sealed)" = false ] && [ "$(sj ce seal_events)" = "[]" ] || fail "ceiling guard: rc=$RC"
 ctl; PINOVERRIDE=deadbeefdeadbeef mkone pin; relay; RC=$?
-pinrow() { pyc "$PLAYTRACE_WORKSPACE/experiments.db" "game/pin" <<'EOF'
+pinrow() { pyc "$GRUESIGHT_WORKSPACE/experiments.db" "game/pin" <<'EOF'
 import sqlite3, sys
 print(sqlite3.connect(sys.argv[1]).execute("select count(*) from experiments where id = ?", (sys.argv[2],)).fetchone()[0])
 EOF
 }
 # a pin mismatch records nothing: no experiment row (the name stays free), no copy in bin/, no status.json; with the pin corrected the same name starts and finishes
-[ "$RC" = 5 ] && [ "$(pinrow)" = 0 ] && [ ! -e "$(EXPDIR pin)/bin/playtrace" ] && [ ! -e "$(EXPDIR pin)/status.json" ] || fail "binary_pin mismatch: rc=$RC rows=$(pinrow)"
+[ "$RC" = 5 ] && [ "$(pinrow)" = 0 ] && [ ! -e "$(EXPDIR pin)/bin/gruesight" ] && [ ! -e "$(EXPDIR pin)/status.json" ] || fail "binary_pin mismatch: rc=$RC rows=$(pinrow)"
 ctl; mkone pin; relay; RC=$?
 [ "$RC" = 0 ] && [ "$(pinrow)" = 1 ] && [ "$(sj pin sealed)" = true ] || fail "binary_pin corrected, same name: rc=$RC"
 # the gate refuses an unfrozen, non-exploratory manifest (exit 6) before anything is spent: no run, no row, no pinned binary, no status.json
 ctl; EXPL=false mkone gt; relay; RC=$?
 [ "$RC" = 6 ] && grep -q 'start gate refused' "$T/out.log" && [ ! -e "$(EXPDIR gt)/bin" ] && [ ! -e "$(EXPDIR gt)/status.json" ] && ! ls -d "$RUNS"/*-gt-* > /dev/null 2>&1 || fail "gate: rc=$RC"
 # no workspace: exit 2, nothing runs
-ctl; mkone nw; env -u PLAYTRACE_WORKSPACE "$HERE/scripts/stage_c/relay.sh" --experiment "$ST/experiment.toml" > "$T/out.log" 2>&1; RC=$?
-[ "$RC" = 2 ] && grep -q 'PLAYTRACE_WORKSPACE' "$T/out.log" || fail "no workspace: rc=$RC"
+ctl; mkone nw; env -u GRUESIGHT_WORKSPACE "$HERE/scripts/stage_c/relay.sh" --experiment "$ST/experiment.toml" > "$T/out.log" 2>&1; RC=$?
+[ "$RC" = 2 ] && grep -q 'GRUESIGHT_WORKSPACE' "$T/out.log" || fail "no workspace: rc=$RC"
 # a manifest with no step budget: the harness enforces the budget, so the relay refuses (exit 2) before a run is forked
 ctl; SB= mkone nb; relay; RC=$?
 [ "$RC" = 2 ] && grep -q 'no step_budget' "$T/out.log" && ! ls -d "$RUNS"/*-nb-* > /dev/null 2>&1 || fail "no step_budget: rc=$RC"
@@ -258,7 +258,7 @@ fi
 # 5) note methods: the manifest names the method, the arm's settings must agree; the harness resumes the player's session as the reflect role, which writes through MCP
 if want 5; then
 ctl RNOTES=1 RCOST=0.02; POSTGUARD=$GUARD5 mknote nm1; relay || fail "note-method study exited $?"; snap; ED=$(EXPDIR nm1)
-pyc "$PLAYTRACE_WORKSPACE/playtrace.db" "$ED/notebooks/ref-c1.jsonl" <<'EOF' || fail "the notebook file is not what the database holds"
+pyc "$GRUESIGHT_WORKSPACE/gruesight.db" "$ED/notebooks/ref-c1.jsonl" <<'EOF' || fail "the notebook file is not what the database holds"
 import sqlite3, sys
 rows = [r[0] for r in sqlite3.connect(sys.argv[1]).execute("SELECT entry_json FROM notebook_entries WHERE name = 'experiments/game/nm1/notebooks/ref-c1.jsonl' AND generation = 0 ORDER BY seq")]
 assert rows and "".join(r + "\n" for r in rows) == open(sys.argv[2]).read(), rows
@@ -279,13 +279,13 @@ for r in rows:
     assert r["notes_written"] == 1 and len(r["note_ids"]) == 1 and near(r["note_cost"], 0.02) and r["note_model"] == "claude-haiku-5-5" and r["status"] == "ok" and r["cost"] == 0.03
     assert len(r["note_method_sha256"]) == 64 and len(r["note_out_sha256"]) == 64
 nb = [json.loads(l) for l in open(ed + "/notebooks/ref-c1.jsonl")]
-assert len(nb) == 2 and all(n["source"] == "reflection" for n in nb), nb   # the harness set the source: PLAYTRACE_NOTE_SOURCE = the method id
+assert len(nb) == 2 and all(n["source"] == "reflection" for n in nb), nb   # the harness set the source: GRUESIGHT_NOTE_SOURCE = the method id
 # the launches: play (1) then its resume (2): the same flags, the reflect role, the method's source, the reflect prompt
 rd = lambda n, e: open("%s/launch.%d.%s" % (T, n, e)).read()
 e1 = dict(l.split("=", 1) for l in rd(1, "env").splitlines()); e2 = dict(l.split("=", 1) for l in rd(2, "env").splitlines())
-assert e1["PLAYTRACE_ROLE"] == "player" and "PLAYTRACE_NOTE_SOURCE" not in e1 and e1["PLAYTRACE_MEMORY_WRITE"] == "off"
-assert e2["PLAYTRACE_MODEL"] == "haiku", "a resume gets the declaration's model"
-assert e2["PLAYTRACE_ROLE"] == "reflect" and e2["PLAYTRACE_NOTE_SOURCE"] == "reflection" and e2["PLAYTRACE_NOTEBOOK"] == ed + "/notebooks/ref-c1.jsonl" and e2["PLAYTRACE_BIN"] == e1["PLAYTRACE_BIN"]
+assert e1["GRUESIGHT_ROLE"] == "player" and "GRUESIGHT_NOTE_SOURCE" not in e1 and e1["GRUESIGHT_MEMORY_WRITE"] == "off"
+assert e2["GRUESIGHT_MODEL"] == "haiku", "a resume gets the declaration's model"
+assert e2["GRUESIGHT_ROLE"] == "reflect" and e2["GRUESIGHT_NOTE_SOURCE"] == "reflection" and e2["GRUESIGHT_NOTEBOOK"] == ed + "/notebooks/ref-c1.jsonl" and e2["GRUESIGHT_BIN"] == e1["GRUESIGHT_BIN"]
 assert rd(1, "flags") == rd(2, "flags") == "--output-format json\n" and rd(2, "turns").strip() == "6" and rd(2, "prompt") == open(here + "/note-methods/reflection.txt").read()
 assert [json.loads(l)["tool"] for l in open(T + "/calls.2.log")] == ["list_notes", "save_note"]
 EOF
@@ -324,7 +324,7 @@ fi
 
 # 6) the leak check: a disguised run (a lexicon forbids a word the core showed) is INVALID_leak and the relay goes on; a clean lexicon passes
 if want 6; then
-GL=$T/qzv; mkdir -p "$GL/runs"; cp "$GAME/playtrace.toml" "$GL/playtrace.toml"
+GL=$T/qzv; mkdir -p "$GL/runs"; cp "$GAME/gruesight.toml" "$GL/gruesight.toml"
 printf 'forbid = ["zzqq"]\n[[map]]\nfrom = "guard"\nto = "sentry"\n' > "$GL/runs/clean.toml"
 printf 'forbid = ["coins"]\n[[map]]\nfrom = "guard"\nto = "sentry"\n' > "$GL/runs/dirty.toml"
 CKC=$(mkck "$GL" "$GL/runs/clean.toml"); CKD=$(mkck "$GL" "$GL/runs/dirty.toml")
@@ -346,19 +346,19 @@ if want 7; then
 R=$(ls -d "$RUNS"/*-st1-none-* 2> /dev/null | head -1); [ -n "$R" ] || R=$(ls -d "$RUNS"/*-* | head -1)
 FB=$T/fakebin; mkdir -p "$FB"; printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/claude.argv"\nprintf "%%s\\n" "$MCP_TOOL_TIMEOUT" > "%s/claude.timeout"\n' "$T" "$T" > "$FB/claude"; chmod +x "$FB/claude"
 RC1=$HERE/players/claude-mcp/run-child.sh
-launch() { env PATH="$FB:$PATH" PLAYTRACE_BIN="$RB" PLAYTRACE_RUN="$R" PLAYTRACE_MODEL=haiku "$@" "$RC1" 18 PROMPT --output-format json; tr '\n' ' ' < "$T/claude.argv"; }
+launch() { env PATH="$FB:$PATH" GRUESIGHT_BIN="$RB" GRUESIGHT_RUN="$R" GRUESIGHT_MODEL=haiku "$@" "$RC1" 18 PROMPT --output-format json; tr '\n' ' ' < "$T/claude.argv"; }
 tools_of() { launch "$@" | sed 's/.*--tools \([^ ]*\) .*/\1/'; }
-P=mcp__playtrace__
-[ "$(tools_of PLAYTRACE_ROLE=player)" = "${P}step,${P}look,${P}help" ] || fail "player without a notebook: $(tools_of PLAYTRACE_ROLE=player)"
-[ "$(tools_of PLAYTRACE_ROLE=player PLAYTRACE_NOTEBOOK=/x PLAYTRACE_MEMORY_WRITE=off)" = "${P}step,${P}look,${P}help,${P}list_notes" ] || fail "player, notes read only"
-[ "$(tools_of PLAYTRACE_ROLE=player PLAYTRACE_NOTEBOOK=/x PLAYTRACE_MEMORY_WRITE=free)" = "${P}step,${P}look,${P}help,${P}list_notes,${P}save_note,${P}replace_note" ] || fail "player with notes"
-[ "$(tools_of PLAYTRACE_ROLE=reflect PLAYTRACE_NOTEBOOK=/x)" = "${P}list_notes,${P}save_note,${P}replace_note" ] || fail "reflect role"
-launch PLAYTRACE_ROLE=player | grep -q -e '--max-turns 18 ' || fail "max turns"
-launch PLAYTRACE_ROLE=player | grep -q -e '--model haiku ' || fail "the player's argv carries --model <guards.model>"
+P=mcp__gruesight__
+[ "$(tools_of GRUESIGHT_ROLE=player)" = "${P}step,${P}look,${P}help" ] || fail "player without a notebook: $(tools_of GRUESIGHT_ROLE=player)"
+[ "$(tools_of GRUESIGHT_ROLE=player GRUESIGHT_NOTEBOOK=/x GRUESIGHT_MEMORY_WRITE=off)" = "${P}step,${P}look,${P}help,${P}list_notes" ] || fail "player, notes read only"
+[ "$(tools_of GRUESIGHT_ROLE=player GRUESIGHT_NOTEBOOK=/x GRUESIGHT_MEMORY_WRITE=free)" = "${P}step,${P}look,${P}help,${P}list_notes,${P}save_note,${P}replace_note" ] || fail "player with notes"
+[ "$(tools_of GRUESIGHT_ROLE=reflect GRUESIGHT_NOTEBOOK=/x)" = "${P}list_notes,${P}save_note,${P}replace_note" ] || fail "reflect role"
+launch GRUESIGHT_ROLE=player | grep -q -e '--max-turns 18 ' || fail "max turns"
+launch GRUESIGHT_ROLE=player | grep -q -e '--model haiku ' || fail "the player's argv carries --model <guards.model>"
 [ "$(cat "$T/claude.timeout")" = "$("$RB" mcp-timeouts "$R")" ] || fail "the tool timeout is the binary's"
-env PATH="$FB:$PATH" PLAYTRACE_BIN="$RB" PLAYTRACE_RUN="$R" PLAYTRACE_MODEL=haiku MCP_TOOL_TIMEOUT=1000 "$RC1" 18 PROMPT > /dev/null 2>&1 && fail "a too-small MCP_TOOL_TIMEOUT was accepted"
+env PATH="$FB:$PATH" GRUESIGHT_BIN="$RB" GRUESIGHT_RUN="$R" GRUESIGHT_MODEL=haiku MCP_TOOL_TIMEOUT=1000 "$RC1" 18 PROMPT > /dev/null 2>&1 && fail "a too-small MCP_TOOL_TIMEOUT was accepted"
 launch RUN_MODE=writer | grep -q -e '--model haiku ' || fail "the writer's argv carries its model"
-rm -f "$T/claude.argv"; env PATH="$FB:$PATH" PLAYTRACE_BIN="$RB" PLAYTRACE_RUN="$R" "$RC1" 18 PROMPT > /dev/null 2>&1 && fail "a launch with no model was accepted"
+rm -f "$T/claude.argv"; env PATH="$FB:$PATH" GRUESIGHT_BIN="$RB" GRUESIGHT_RUN="$R" "$RC1" 18 PROMPT > /dev/null 2>&1 && fail "a launch with no model was accepted"
 [ ! -e "$T/claude.argv" ] || fail "claude ran with no model"
 
 echo "test_relay: case 7 ok"
@@ -389,7 +389,7 @@ EOF2
   cat "$PR/st/rehearsal.part"; } > "$PR/st/real.toml"; rm "$PR/st/rehearsal.part"
 cgit() { git -C "$PR" -c core.hooksPath=/dev/null -c user.email=t@t -c user.name=t -c commit.gpgsign=false "$@"; }
 git -C "$PR" init -q && git -C "$PR" add -A && cgit commit -q -m fixture || fail "plumbing fixture commit"
-PEX() { PLAYTRACE_BIN=$RB "$PY" -I "$PR/scripts/stage_c/experiment.py" "$@"; }
+PEX() { GRUESIGHT_BIN=$RB "$PY" -I "$PR/scripts/stage_c/experiment.py" "$@"; }
 # the real manifest cannot freeze yet (no rehearsal and no plumbing record)
 PEX freeze "$PR/st/real.toml" > "$T/out.log" 2>&1 && fail "the real manifest froze without a plumbing record"
 grep -q 'plumbing.json' "$T/out.log" || fail "the refusal does not name the plumbing record: $(cat "$T/out.log")"
@@ -398,9 +398,9 @@ ctl   # the stub is told nothing here: plumbing_run.sh makes its own stub and co
 [ -f "$PR/st/plumbing.json" ] || fail "no plumbing.json"
 K=$(sed -n 's/^plumbing: scratch kept at \([^ ]*\) .*/\1/p' "$T/out.log"); [ -d "$K/ws" ] || fail "no kept scratch directory in: $(cat "$T/out.log")"
 TWIN=$K/repo/stp/plumbing.toml
-[ "$(PLAYTRACE_WORKSPACE=$K/ws "$PY" -I "$PR/scripts/stage_c/relay_lib.py" rows "$TWIN" | wc -l | tr -d ' ')" = 6 ] || fail "the plumbing run did not play its whole plan"
-PLAYTRACE_WORKSPACE=$K/ws "$PY" -I "$PR/scripts/stage_c/experiment.py" verify "$TWIN" > /dev/null || fail "verify says the plumbing ledger is not complete"
-PLAYTRACE_WORKSPACE=$K/ws "$PY" -I "$PR/scripts/stage_c/experiment_analyze.py" "$TWIN" > /dev/null 2> "$T/analyse.err" && fail "analyse accepted a plumbing experiment"
+[ "$(GRUESIGHT_WORKSPACE=$K/ws "$PY" -I "$PR/scripts/stage_c/relay_lib.py" rows "$TWIN" | wc -l | tr -d ' ')" = 6 ] || fail "the plumbing run did not play its whole plan"
+GRUESIGHT_WORKSPACE=$K/ws "$PY" -I "$PR/scripts/stage_c/experiment.py" verify "$TWIN" > /dev/null || fail "verify says the plumbing ledger is not complete"
+GRUESIGHT_WORKSPACE=$K/ws "$PY" -I "$PR/scripts/stage_c/experiment_analyze.py" "$TWIN" > /dev/null 2> "$T/analyse.err" && fail "analyse accepted a plumbing experiment"
 grep -q 'plumbing' "$T/analyse.err" || fail "analyse refused for another reason: $(cat "$T/analyse.err")"
 [ ! -e "$K/ws/experiments/game/real-plumbing/rejected.jsonl" ] || fail "the plumbing run has rejected lines"
 rm -rf "$K"
@@ -410,10 +410,10 @@ rm -rf "$K"
 RELAXED='import sys; sys.path.insert(0, sys.argv[1]); import experiment, exp_rehearsal, exp_gates, exp_runstore
 exp_rehearsal.SIMS = {"sharp_null": 60, "weak_null": 60, "effect": 60}; exp_rehearsal.FPR_BAND = (0.0, 1.0); exp_rehearsal.CLEAR_NULL_MAX = 1.0
 exp = experiment.load(sys.argv[2])'
-PLAYTRACE_BIN=$RB "$PY" -I -c "$RELAXED
+GRUESIGHT_BIN=$RB "$PY" -I -c "$RELAXED
 rec = exp_rehearsal.rehearse(exp, exp_runstore.resolve_bin(exp)); assert rec['passed'], rec['problems']; exp_rehearsal.write_record(exp, rec)" "$PR/scripts/stage_c" "$PR/st/real.toml" > "$T/rehearse.log" 2>&1 || fail "the rehearsal did not pass: $(tail -5 "$T/rehearse.log")"
 git -C "$PR" add -A && cgit commit -q -m "records" || fail "records commit"
-PLAYTRACE_BIN=$RB "$PY" -I -c "$RELAXED
+GRUESIGHT_BIN=$RB "$PY" -I -c "$RELAXED
 exp_gates.freeze(exp, exp_runstore.resolve_bin(exp))" "$PR/scripts/stage_c" "$PR/st/real.toml" > "$T/out.log" 2>&1 || fail "the real manifest does not freeze with its plumbing record: $(cat "$T/out.log")"
 [ -f "$PR/st/freeze.json" ] || fail "no freeze.json"
 echo "test_relay: case 8 ok"
@@ -570,7 +570,7 @@ ctl; SB= EXPL=false mkone pl4; plumb; RC=$?
 ctl; mkone pl5; plumb; RC=$?
 [ "$RC" = 1 ] && grep -q 'exploratory' "$T/out.log" && [ ! -e "$ST/plumbing.json" ] || fail "an exploratory manifest: rc=$RC $(cat "$T/out.log")"
 # the stub answers a note method's fresh `ask` call (RUN_MODE=writer) with a result the harness can read: the model it was asked for and a cost of its own
-ctl; W=$(env -i PATH="$PATH" HOME="$HOME" RUN_MODE=writer PLAYTRACE_MODEL=haiku "$STUB" 1 "write a note" --output-format json) || fail "the stub's ask call exited $?"
+ctl; W=$(env -i PATH="$PATH" HOME="$HOME" RUN_MODE=writer GRUESIGHT_MODEL=haiku "$STUB" 1 "write a note" --output-format json) || fail "the stub's ask call exited $?"
 echo "$W" > "$T/ask.json"; [ "$("$PY" -I "$HERE/scripts/stage_c/relay_lib.py" cost "$T/ask.json")" = 0.02 ] && [ "$("$PY" -I "$HERE/scripts/stage_c/relay_lib.py" models "$T/ask.json")" = claude-haiku-5-5 ] || fail "the stub's ask result: $W"
 echo "test_relay: case 11 ok"
 fi
@@ -618,8 +618,8 @@ ctl; "$HERE/scripts/stage_c/plumbing_run.sh" --keep "$ST/experiment.toml" > "$T/
 K=$(sed -n 's/^plumbing: scratch kept at \([^ ]*\) .*/\1/p' "$T/out.log"); [ -d "$K/ws" ] || fail "no kept scratch directory in: $(cat "$T/out.log")"
 grep -q 'one replacement chain' "$K/relay.out" && grep -q '5 runs (1 writers, 4 readers)' "$T/out.log" || fail "the replacement chain was not played: $(cat "$T/out.log")"
 [ -f "$ST/plumbing.json" ] || fail "no plumbing.json for the mixed shape"
-[ "$(PLAYTRACE_WORKSPACE=$K/ws "$PY" -I "$K/repo/scripts/stage_c/relay_lib.py" rows "$K/repo/stp/plumbing.toml" | wc -l | tr -d ' ')" = 6 ] || fail "the twin's ledger does not hold the plan and its replacement writer"
-PLAYTRACE_WORKSPACE=$K/ws PLAYTRACE_BIN=$RB "$PY" -I "$K/repo/scripts/stage_c/experiment.py" verify "$K/repo/stp/plumbing.toml" | grep -q '"verdict": "complete"' || fail "the twin is not complete"
+[ "$(GRUESIGHT_WORKSPACE=$K/ws "$PY" -I "$K/repo/scripts/stage_c/relay_lib.py" rows "$K/repo/stp/plumbing.toml" | wc -l | tr -d ' ')" = 6 ] || fail "the twin's ledger does not hold the plan and its replacement writer"
+GRUESIGHT_WORKSPACE=$K/ws GRUESIGHT_BIN=$RB "$PY" -I "$K/repo/scripts/stage_c/experiment.py" verify "$K/repo/stp/plumbing.toml" | grep -q '"verdict": "complete"' || fail "the twin is not complete"
 rm -rf "$K" "$ST/plumbing.json"
 echo "test_relay: case 13 ok"
 fi
@@ -627,7 +627,7 @@ fi
 # 14) a disguise named by the arm config: the config sits in a subfolder and names its lexicon (and a notebook) by a path relative to it. The relay hands the binary a rewritten copy of the config
 # in its scratch folder, so the relative paths must still resolve from the ORIGINAL config's folder. The checkpoint is plain (a checkpoint is not disguised); the disguise comes from the arm.
 if want 14; then
-GX=$T/lxg; mkdir -p "$GX/runs"; cp "$GAME/playtrace.toml" "$GX/playtrace.toml"
+GX=$T/lxg; mkdir -p "$GX/runs"; cp "$GAME/gruesight.toml" "$GX/gruesight.toml"
 printf 'forbid = ["zzqq"]\n[[map]]\nfrom = "guard"\nto = "sentry"\n' > "$GX/runs/lex.toml"
 mkdir -p "$ST/arms/sub"; printf 'preset = "read"\n[lexicon]\nfile = "../../../lxg/runs/lex.toml"\n[memory]\nnotebook = "../../../lxg/runs/nb-arm.jsonl"\n' > "$ST/arms/sub/lex.toml"
 CKX=$(mkck "$GX"); ctl; GAMEREL=../lxg CKRUN=$CKX SOLOCFG=arms/sub/lex.toml mkone lx1; relay; RC=$?; snap
@@ -661,7 +661,7 @@ assert (r["connector"], r["provider"], r["player_model"], r["cost_basis"], r["tr
 assert r["model"] == "qwen/qwen3-coder" and r["cost"] == 0.03 and r["status"] == "ok", "the echoed id has no :free, and the row says what the child reported"
 assert len(r["run_config_sha256"]) == 64 and r["step_deadline_secs"] == 300 and r["rebuild_secs"] == 600 and r["preset"] == "read", r
 env = dict(l.split("=", 1) for l in open(sys.argv[2]).read().splitlines())
-assert env["PLAYTRACE_PROVIDER"] == "openrouter" and env["PLAYTRACE_MODEL"] == "qwen/qwen3-coder:free" and env["PLAYTRACE_MAX_COST_USD"] == "0.2" and env["PLAYTRACE_ALLOW_PAID"] == "", env
+assert env["GRUESIGHT_PROVIDER"] == "openrouter" and env["GRUESIGHT_MODEL"] == "qwen/qwen3-coder:free" and env["GRUESIGHT_MAX_COST_USD"] == "0.2" and env["GRUESIGHT_ALLOW_PAID"] == "", env
 assert env["OPENROUTER_API_KEY"] == "not-a-real-key-for-test", "the key reaches the player by name"
 EOF
 ! grep -rq not-a-real-key-for-test "$T/out.log" "$(EXPDIR tl)/relay.log" "$T/rows.jsonl" "$(EXPDIR tl)/status.json" || fail "the key was logged"
@@ -670,7 +670,7 @@ grep -q 'transport = "tool_loop"' "$(EXPDIR tl)"/scratch/*/run.toml || fail "the
 # local Ollama: no key is handed over even when the relay has one; the cost basis is local; the model rule ignores the :latest tag
 ctl MODEL=llama3.2:latest; mkone ol; withplayer "$LOCALP"; OPENROUTER_API_KEY=not-a-real-key-for-test relay; RC=$?; snap
 [ "$RC" = 0 ] && [ "$(rf 0 cost_basis)" = local ] && [ "$(rf 0 provider)" = local ] && [ "$(rf 0 player_model)" = llama3.2 ] && [ "$(rf 0 model)" = llama3.2:latest ] || fail "local: rc=$RC $(rf 0)"
-[ -z "$(senv 1 OPENROUTER_API_KEY)" ] && [ "$(senv 1 PLAYTRACE_BASE_URL)" = http://localhost:11434/v1 ] && [ "$(senv 1 PLAYTRACE_PROVIDER)" = local ] || fail "local launcher env: $(cat "$T/launch.1.env")"
+[ -z "$(senv 1 OPENROUTER_API_KEY)" ] && [ "$(senv 1 GRUESIGHT_BASE_URL)" = http://localhost:11434/v1 ] && [ "$(senv 1 GRUESIGHT_PROVIDER)" = local ] || fail "local launcher env: $(cat "$T/launch.1.env")"
 # a model that is a prefix of the echoed one is another model
 ctl MODEL=llama3.2-vision; mkone ov; withplayer "$LOCALP"; relay; RC=$?; snap
 [ "$RC" = 3 ] && [ "$(rf 0 status)" = INVALID_model ] || fail "llama3.2 must not match llama3.2-vision: rc=$RC"
@@ -681,7 +681,7 @@ ctl MODEL=; mkone tn; withplayer "$LOCALP"; relay; RC=$?
 ctl MODEL=gpt-5 COST=0; mkone cx; withplayer "$CODEXP"; relay; RC=$?; snap
 [ "$RC" = 0 ] && [ "$(rf 0 status)" = ok ] && [ "$(rf 0 connector)" = codex-cli ] && [ "$(rf 0 provider)" = openai ] && [ "$(rf 0 player_model)" = gpt-5 ] && [ "$(rf 0 cost_basis)" = subscription ] && [ "$(rf 0 cost)" = 0 ] \
   && [ "$(rf 0 transport)" = mcp ] || fail "codex: rc=$RC $(rf 0)"
-[ "$(senv 1 PLAYTRACE_WALL_SECS)" = 90 ] && [ -z "$(senv 1 OPENROUTER_API_KEY)" ] && [ "$(senv 1 PLAYTRACE_MODEL)" = gpt-5 ] || fail "codex launcher env"
+[ "$(senv 1 GRUESIGHT_WALL_SECS)" = 90 ] && [ -z "$(senv 1 OPENROUTER_API_KEY)" ] && [ "$(senv 1 GRUESIGHT_MODEL)" = gpt-5 ] || fail "codex launcher env"
 [ "$(rf 0 launcher_sha256)" != "$("$PY" -I "$HERE/scripts/stage_c/relay_lib.py" dirsha "$HERE/players/claude-mcp")" ] || fail "launcher_sha256 does not cover the codex folder"
 ctl MODEL= COST=0; mkone cn; withplayer "$CODEXP"; relay; RC=$?
 [ "$RC" = 3 ] && grep -q unknown_model "$T/out.log" || fail "no modelUsage, codex: rc=$RC"
@@ -698,7 +698,7 @@ if [ -x "$HERE/tools/otelcol/otelcol" ]; then
 cat > "$T/otelstub.sh" <<EOF
 #!/bin/bash
 "$STUB" "\$@"; rc=\$?
-"$PY" -I - "\$PLAYTRACE_RUN" <<'PYEOF' >&2 || exit 9
+"$PY" -I - "\$GRUESIGHT_RUN" <<'PYEOF' >&2 || exit 9
 import os, sys, urllib.request
 f, note = (os.path.join(sys.argv[1], "cycle", n) for n in ("agent-otel.jsonl", "note-otel.jsonl"))
 f = note if os.path.exists(note) else f   # in the note phase the player's file is the relay's own copy
@@ -712,7 +712,7 @@ EOF
 chmod +x "$T/otelstub.sh"
 ctl RNOTES=1 RCOST=0.02; POSTGUARD=$GUARD5 mknote ot; RELAY_NO_OTEL= RELAY_CHILD=$T/otelstub.sh relay; RC=$?; snap
 [ "$RC" = 0 ] && [ "$(sj ot state)" = complete ] || fail "a study with a real collector: rc=$RC"
-pyc "$T/rows.jsonl" "$PLAYTRACE_WORKSPACE/playtrace.db" <<'EOF' || fail "turns through a real collector"
+pyc "$T/rows.jsonl" "$GRUESIGHT_WORKSPACE/gruesight.db" <<'EOF' || fail "turns through a real collector"
 import json, sqlite3, sys
 rows, c = [json.loads(l) for l in open(sys.argv[1])], sqlite3.connect(sys.argv[2])
 assert len(rows) == 5 and all(r["status"] == "ok" for r in rows), [r["status"] for r in rows]
@@ -727,7 +727,7 @@ echo "test_relay: case 16 SKIPPED: no collector at tools/otelcol/otelcol"
 fi
 fi
 
-# 17) the LangChain player for real, not the stub (skipped, and said so, without its environment): the relay, its launcher, LangChain's loop and `playtrace mcp` play the mock game against a
+# 17) the LangChain player for real, not the stub (skipped, and said so, without its environment): the relay, its launcher, LangChain's loop and `gruesight mcp` play the mock game against a
 # scripted model server. The budget closes the run, every step's turn is stored under its own call, the replay matches, and the row says who played.
 if want 17; then
 if [ -x "$HERE/.venv-langchain/bin/python" ]; then
@@ -739,7 +739,7 @@ lcplayer() { "$PY" -I -c 'import sys;p=sys.argv[1];t=open(p).read();open(p,"w").
 "; }
 ctl; mkone lc; lcplayer; RELAY_CHILD= relay; RC=$?; snap
 [ "$RC" = 0 ] && [ "$(sj lc state)" = complete ] || fail "langchain: rc=$RC $(cat "$T/out.log")"
-pyc "$T/rows.jsonl" "$PLAYTRACE_WORKSPACE/playtrace.db" "$T/model.log" <<'EOF' || fail "langchain row and turns"
+pyc "$T/rows.jsonl" "$GRUESIGHT_WORKSPACE/gruesight.db" "$T/model.log" <<'EOF' || fail "langchain row and turns"
 import json, sqlite3, sys
 r, c = json.loads(open(sys.argv[1]).readline()), sqlite3.connect(sys.argv[2])
 assert (r["status"], r["connector"], r["provider"], r["model"], r["cost_basis"], r["transport"], r["cost"], r["end_reason"]) == ("ok", "langchain", "local", "scripted", "local", "mcp", 0, "step_budget"), r
@@ -753,7 +753,7 @@ EOF
 # reflection with a player that is not Claude: each writer's own session is continued after its run and saves a note, which the reader starts with
 ctl; POSTGUARD=$GUARD5 mknote lr; lcplayer; RELAY_CHILD= relay; RC=$?; snap; kill "$MODELPID"; wait "$MODELPID" 2> /dev/null
 [ "$RC" = 0 ] && [ "$(sj lr state)" = complete ] || fail "langchain reflection: rc=$RC $(cat "$T/out.log")"
-pyc "$T/rows.jsonl" "$PLAYTRACE_WORKSPACE/playtrace.db" <<'EOF' || fail "langchain reflection rows"
+pyc "$T/rows.jsonl" "$GRUESIGHT_WORKSPACE/gruesight.db" <<'EOF' || fail "langchain reflection rows"
 import json, sqlite3, sys
 rows, c = [json.loads(l) for l in open(sys.argv[1])], sqlite3.connect(sys.argv[2])
 writers = [r for r in rows if r["role"] == "writer"]
@@ -780,7 +780,7 @@ ctl; POSTGUARD=$GUARD5 mknote tr
 "
 RELAY_CHILD= relay; RC=$?; snap; kill "$MODELPID"; wait "$MODELPID" 2> /dev/null
 [ "$RC" = 0 ] && [ "$(sj tr state)" = complete ] || fail "rig reflection: rc=$RC $(cat "$T/out.log")"
-pyc "$T/rows.jsonl" "$PLAYTRACE_WORKSPACE/playtrace.db" <<'EOF' || fail "rig reflection rows"
+pyc "$T/rows.jsonl" "$GRUESIGHT_WORKSPACE/gruesight.db" <<'EOF' || fail "rig reflection rows"
 import json, sqlite3, sys
 rows, c = [json.loads(l) for l in open(sys.argv[1])], sqlite3.connect(sys.argv[2])
 writers = [r for r in rows if r["role"] == "writer"]

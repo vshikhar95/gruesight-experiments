@@ -2,7 +2,7 @@
 # Run one isolated Claude player (the `player` agent of this folder). The caller sets the environment (env -i plus OTel vars);
 # this adds the isolation flags. env PLAYER_AGENT picks the agent file (player = haiku, player-sonnet = sonnet); the model
 # comes only from that file (no --model).
-# usage: run-child.sh <playtrace> <max-turns> <prompt> [extra claude flags, e.g. --output-format json --resume ID]
+# usage: run-child.sh <gruesight> <max-turns> <prompt> [extra claude flags, e.g. --output-format json --resume ID]
 # One launcher for every turn (play, reflect, recognition): the same flags on each launch, so a resume gets the same tools
 # (resume spike, 2026-11-28: rules given as flags on the first launch only were lost on resume). The allow rule is passed as a
 # flag on EVERY launch, because a project .claude/settings.json allow rule applies in `claude -p` only when the repo root is

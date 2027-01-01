@@ -10,7 +10,7 @@ folder with:
 - `--strict-mcp-config --mcp-config empty-mcp.json`: no MCP servers (claude.ai connectors included).
 - `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`: the server-side advisor tool is off. `--disallowedTools advisor` does not do this
   (2026-11-27: a child with that flag still called it).
-- `--allowedTools "Bash(<playtrace>:*)"`: the binary path changes per cycle (a notebook wrapper), so it is passed here, not stored.
+- `--allowedTools "Bash(<gruesight>:*)"`: the binary path changes per cycle (a notebook wrapper), so it is passed here, not stored.
 
 The Stage C cycle scripts used it (removed 2026-12-29); the relay refuses it as a launcher. A cycle is still marked `INVALID_model` if
 `claude.json` shows any model besides haiku. Comparability: in profile mode the generic rules move from the user prompt into the

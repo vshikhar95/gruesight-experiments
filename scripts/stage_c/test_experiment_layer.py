@@ -78,7 +78,7 @@ def test_python_refuses_missing_db(tmp_path):
 
 
 def test_a_missing_workspace_variable_says_what_to_do(monkeypatch):
-    monkeypatch.delenv("PLAYTRACE_WORKSPACE", raising=False)
+    monkeypatch.delenv("GRUESIGHT_WORKSPACE", raising=False)
     with pytest.raises(ExperimentError) as e:
         exp_db.workspace()
     assert "experiment.py init" in str(e.value) and "synced" in str(e.value)
@@ -90,9 +90,9 @@ def test_connect_refuses_unsafe_databases(tmp_path, monkeypatch):
         with pytest.raises(ExperimentError, match="sync tool"):
             exp_db.connect(tmp_path / "home" / d / "ws")
     make_db(tmp_path / "foreign", app=0)
-    with pytest.raises(ExperimentError, match="not a Playtrace") as e:
+    with pytest.raises(ExperimentError, match="not a Gruesight") as e:
         exp_db.connect(tmp_path / "foreign")
-    assert str(tmp_path / "foreign") in str(e.value) and "PLAYTRACE_WORKSPACE" in str(e.value), "the message names the file and says what to check"
+    assert str(tmp_path / "foreign") in str(e.value) and "GRUESIGHT_WORKSPACE" in str(e.value), "the message names the file and says what to check"
     make_db(tmp_path / "future", version=999)
     with pytest.raises(ExperimentError, match="schema version 999"):
         exp_db.connect(tmp_path / "future")
@@ -420,7 +420,7 @@ def test_plan_bytes_do_not_depend_on_location(tmp_path, monkeypatch):
     r = ea.plan_rows()[0]
     assert (r["checkpoint"], r["config"], r["nb"], r["step_budget"]) == ("L", "arms/learn.toml", "ref-c1.jsonl", 40)
     assert [x["idx"] for x in ea.plan_rows()] == list(range(1, 6)) and ea.plan_rows()[-1]["nb_src"] in ("ref-c1.jsonl", None)
-    monkeypatch.setenv("PLAYTRACE_WORKSPACE", str(tmp_path / "ws"))
+    monkeypatch.setenv("GRUESIGHT_WORKSPACE", str(tmp_path / "ws"))
     abs_ = experiment.abs_rows(ea)   # the relay's own view keeps absolute paths: the notebooks are in the experiment directory under the workspace
     assert abs_[0]["nb"].startswith(os.path.realpath(tmp_path / "ws") + "/experiments/game/") and abs_[0]["ckrun"].endswith("/game/runs/ck")
 

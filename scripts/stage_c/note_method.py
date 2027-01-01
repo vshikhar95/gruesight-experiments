@@ -41,7 +41,7 @@ matched as the relay's own guard matches (`cycle_status.model_matches`, by the a
 
 The launcher is the arm's own player launcher, whichever agent that is: `run-child.sh <max-turns> <prompt> --output-format json`, plus `--resume <session id>` for a resume or
 RUN_MODE=writer for an ask. Which of the two a player can do is `calls` in experiment.CONNECTORS; a manifest that asks for the other is refused at the load.
-The launcher gets the declaration's model for each call (`PLAYTRACE_MODEL`, from the harness's context, never from the command) and `run-child.sh` passes it as `--model`; a call with no model is refused before it runs.
+The launcher gets the declaration's model for each call (`GRUESIGHT_MODEL`, from the harness's context, never from the command) and `run-child.sh` passes it as `--model`; a call with no model is refused before it runs.
 
 Verdict order (the cost and model verdicts win over the command's own failure; that failure stays in harness-result.json): cost_over_ceiling, model_mismatch,
 undeclared_call (a logged call of a kind the declaration did not list, which the harness also refused), launcher_failed (a call exited non-zero), cost_unknown, turn_cap (a call
@@ -50,7 +50,7 @@ truncated), then no_note when the method writes notes and none is stamped. A cos
 
 Notes are counted by their stamp: the notebook entries whose evidence names this run and whose `source` is the method's id (`count_notes`). Entries this
 run gained that carry another source make the result `notes_unstamped` (the count is in harness-result.json): until the binary stamps a note with the
-method's id (`playtrace save-note --source`), a method whose notes carry the old source fails closed instead of reporting none.
+method's id (`gruesight save-note --source`), a method whose notes carry the old source fails closed instead of reporting none.
 usage (internal, for the command lines the harness builds): note_method.py tool CTX NAME [args...]"""
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, tomllib
 from pathlib import Path
@@ -318,8 +318,8 @@ def run_after(method, run_id, notebook, exp, *, bin=None, run_dir=None, game=Non
       run_dir      the run's directory (default <runs dir>/<run_id>); bin: the pinned binary (default the experiment's); game: the game directory
       launcher     the model launcher's argv (default players/claude/run-child.sh); session_json: the play's CLI JSON (default <run_dir>/cycle/claude.json),
                    which names the session `resume` continues and whose total is where a resumed call's cost starts (read once, here)
-      stub_dir     a directory put first on the PATH of a resumed call (a launcher that needs a `playtrace` stub for the reflect role)
-      launcher_env extra environment for every launcher call (the MCP launcher's PLAYTRACE_BIN, PLAYTRACE_ROLE, PLAYTRACE_RUN, ... for the reflect role); the launcher is
+      stub_dir     a directory put first on the PATH of a resumed call (a launcher that needs a `gruesight` stub for the reflect role)
+      launcher_env extra environment for every launcher call (the MCP launcher's GRUESIGHT_BIN, GRUESIGHT_ROLE, GRUESIGHT_RUN, ... for the reflect role); the launcher is
                    called as run-child.sh is: `<launcher> <max-turns> <prompt> [flags]`
       player       who plays the arm (experiment.player_of): the model of a declaration that names none, the rule its models are matched by, and what the launcher of a player that calls
                    its provider itself is told for every call. Default: Claude, with the declaration's model"""
@@ -354,7 +354,7 @@ def _run(decl, kind, mid, cmd, sha_decl, run_id, notebook, exp, bin, run_dir, ga
     calls_path.write_text("")
     calls_path.chmod(0o400)
     benv = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LOGNAME", "TERM") if k in os.environ}
-    benv["PLAYTRACE_WORKSPACE"] = str(exp.workspace)
+    benv["GRUESIGHT_WORKSPACE"] = str(exp.workspace)
     ctx = {"bin": bin, "bin_env": benv, "game": game, "run_dir": str(run_dir), "notebook": str(notebook), "source": mid, "kind": kind, "launcher": launcher,
            "session_json": session_json, "stub_dir": str(stub_dir) if stub_dir else None, "scratch": str(scratch), "calls": str(calls_path),
            "files": decl.get("files", []), "root": str(REPO_ROOT), "declared": decl.get("tools", []), "turns": RESUME_TURNS[kind],
@@ -411,13 +411,13 @@ def _run(decl, kind, mid, cmd, sha_decl, run_id, notebook, exp, bin, run_dir, ga
 def _provider_env(player, bin, run_dir, kind, decl):
     """What the launcher of a player other than Claude needs for every call: the provider, the limit, and where to record the call (Claude's are recorded by the relay's
     collector instead). It goes to the launcher, never to the model."""
-    record = {"PLAYTRACE_BIN": bin, "PLAYTRACE_RECORD": str(Path(run_dir) / "cycle" / kind)}
+    record = {"GRUESIGHT_BIN": bin, "GRUESIGHT_RECORD": str(Path(run_dir) / "cycle" / kind)}
     if player["connector"] == "codex-cli":   # it has no cost limit: the wall time ends it
-        return {**record, "PLAYTRACE_WALL_SECS": str(player["wall_secs"])}
+        return {**record, "GRUESIGHT_WALL_SECS": str(player["wall_secs"])}
     if player["connector"] not in ("langchain", "rig"):
         return {}
-    return {**record, "PLAYTRACE_PROVIDER": player["provider"], "PLAYTRACE_BASE_URL": player["base_url"] or "", "PLAYTRACE_API_KEY_ENV": player["key_env"] or "", "PLAYTRACE_ALLOW_PAID": "1" if player["allow_paid"] else "",
-            "PLAYTRACE_MAX_COST_USD": str(decl["ceiling_usd"]), "PLAYTRACE_MAX_TOKENS": str(player["max_tokens"] or "")}
+    return {**record, "GRUESIGHT_PROVIDER": player["provider"], "GRUESIGHT_BASE_URL": player["base_url"] or "", "GRUESIGHT_API_KEY_ENV": player["key_env"] or "", "GRUESIGHT_ALLOW_PAID": "1" if player["allow_paid"] else "",
+            "GRUESIGHT_MAX_COST_USD": str(decl["ceiling_usd"]), "GRUESIGHT_MAX_TOKENS": str(player["max_tokens"] or "")}
 
 
 def _read_output(path):
@@ -575,13 +575,13 @@ def _launch(ctx, resume, prompt_file, out):
     env.update(ctx.get("provider_env") or {})
     if ctx.get("key_env") and ctx["key_env"] in os.environ:
         env[ctx["key_env"]] = os.environ[ctx["key_env"]]
-    env["PLAYTRACE_MODEL"] = model   # the declaration's model for this kind of call, from the harness's context (never from the command): the launcher passes it as --model
+    env["GRUESIGHT_MODEL"] = model   # the declaration's model for this kind of call, from the harness's context (never from the command): the launcher passes it as --model
     # capabilities are per kind of call: a `resume` continues the player's session and gets the player's environment (run, role, notebook, game, note source); an `ask`
     # is a fresh call with NO tools, so it gets the allow-list above and nothing that names a run, role, notebook, game or note source
     if resume:
         env.update(ctx.get("launcher_env") or {})
-        env["PLAYTRACE_MODEL"] = model   # after the update: the context's model wins over anything the launcher environment carried
-        env["PLAYTRACE_NOTE_SOURCE"] = ctx["source"]
+        env["GRUESIGHT_MODEL"] = model   # after the update: the context's model wins over anything the launcher environment carried
+        env["GRUESIGHT_NOTE_SOURCE"] = ctx["source"]
     argv = ctx["launcher"] + [str(ctx["turns"] if resume else 1), prompt, "--output-format", "json"]
     if resume:
         sid = (cycle_status.claude_json(ctx["session_json"]) or {}).get("session_id")

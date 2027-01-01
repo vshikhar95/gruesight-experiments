@@ -1,4 +1,4 @@
-# End-to-end verification of the experiment layer against a freshly built `playtrace` core binary.
+# End-to-end verification of the experiment layer against a freshly built `gruesight` core binary.
 # No real game checkout, model login, or API key is needed: games are mocks and players are stubs.
 name: ci
 
@@ -31,22 +31,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Checkout playtrace core
+      - name: Checkout gruesight core
         uses: actions/checkout@v7
         with:
-          repository: vshikhar95/playtrace
+          repository: vshikhar95/gruesight
           ref: main
-          path: _playtrace
-          token: ${{ secrets.PLAYTRACE_READ_TOKEN || github.token }}
+          path: _gruesight
+          token: ${{ secrets.GRUESIGHT_READ_TOKEN || secrets.PLAYTRACE_READ_TOKEN || github.token }}
       - name: Install Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - uses: Swatinem/rust-cache@v2.9.3
         with:
-          workspaces: _playtrace
+          workspaces: _gruesight
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-bin: "false"
-      - name: Build playtrace binary
-        run: cargo build --release --locked --manifest-path _playtrace/Cargo.toml
+      - name: Build gruesight binary
+        run: cargo build --release --locked --manifest-path _gruesight/Cargo.toml
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           version: "0.13.5"
@@ -59,7 +59,7 @@ jobs:
           link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
           broken = []
           for md in sorted(root.rglob("*.md")):
-              if any(p in md.parts for p in (".venv", ".venv-langchain", ".git", "_playtrace")):
+              if any(p in md.parts for p in (".venv", ".venv-langchain", ".git", "_gruesight")):
                   continue
               for i, line in enumerate(md.read_text().splitlines(), 1):
                   for m in link_re.finditer(line):
@@ -75,21 +75,21 @@ jobs:
           PY
       - name: Run Python test suite
         env:
-          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
         run: make test-python
       - name: Run LangChain player tests
         env:
-          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
         run: make test-langchain
       - name: Run relay end-to-end tests
         env:
-          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
         run: make test-relay
       - name: Run quickstart end-to-end
         env:
-          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
         run: make test-quickstart
       - name: Run MLflow exporter tests
         env:
-          PLAYTRACE_BIN: ${{ github.workspace }}/_playtrace/target/release/playtrace
+          GRUESIGHT_BIN: ${{ github.workspace }}/_gruesight/target/release/gruesight
         run: make test-mlflow

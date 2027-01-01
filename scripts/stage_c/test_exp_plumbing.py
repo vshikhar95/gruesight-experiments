@@ -61,7 +61,7 @@ step_budget = 12
 def real(tmp_path):
     (tmp_path / "game" / "runs" / "ck").mkdir(parents=True)
     (tmp_path / "game" / "runs" / "ck" / "run.id").write_text(CK_ID + "\n")
-    (tmp_path / "game" / "playtrace.toml").write_text('adapter = ["x"]\n')
+    (tmp_path / "game" / "gruesight.toml").write_text('adapter = ["x"]\n')
     arms = tmp_path / "st" / "arms"
     arms.mkdir(parents=True)
     arms.joinpath("read.toml").write_text('preset = "read"\n')

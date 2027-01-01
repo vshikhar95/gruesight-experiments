@@ -42,7 +42,7 @@ def test_steps_carry_the_words_of_the_built_in_player_and_of_claude_code(tmp_pat
         write(run / "inputs.jsonl", keys)
     write(a / "play/log.jsonl", [{"calls": [{"id": "1", "name": "step", "envelope": {"tick_after": 3}}]}])
     write(a / "play/transcript.jsonl", [{"role": "assistant", "text": "to the door", "calls": [{"id": "1", "name": "step"}]}])
-    write(b / "claude-output.jsonl", [{"message": {"content": [{"type": "text", "text": "to the door"}, {"type": "tool_use", "id": "1", "name": "mcp__playtrace__step"}]}},
+    write(b / "claude-output.jsonl", [{"message": {"content": [{"type": "text", "text": "to the door"}, {"type": "tool_use", "id": "1", "name": "mcp__gruesight__step"}]}},
                                       {"message": {"content": [{"type": "tool_result", "tool_use_id": "1", "content": [{"type": "text", "text": "tick 3\nmap"}]}]}}])
     assert d.steps(a) == d.steps(b) == [(0, 3, ["up", "up", "left"], "to the door")]
     assert d.steps(e) == [(0, 2, ["up", "up"], ""), (2, 3, ["left"], "")]  # no words: equal keys are one step

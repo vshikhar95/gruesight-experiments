@@ -44,7 +44,7 @@ room 5:  p.....p..#   room 4:  #.........   room 6:  _p..######   room 10:  #..#
 
 Not verified: the start direction decode (0xFF = left, from `dir_FF_left`); the unrequested ASCII characters for buttons are mine; the grids show tile type only, not modifiers; no guard positions beyond room 4.
 
-## Where the wording comes from (sdlpop repo, read-only, line numbers in `playtrace/adapter.c`)
+## Where the wording comes from (sdlpop repo, read-only, line numbers in `gruesight/adapter.c`)
 
 - :402 `tile_noun`: tile 16 gives `open exit door (press up to leave)` when open, `closed level door` otherwise. It cannot tell entry from exit.
 - :384 draws both halves of the door as `E`; :502 the legend says `E exit door`.

@@ -10,7 +10,7 @@ the base's, with `changed` put in and `gone` taken out. `rebuild(path)` does tha
 and ids are replaced wherever they stand. Headers, and so any login token, are never in Claude Code's files.
 
 usage: keep_requests.py watch DIR PID   follow the launcher's process (this one's parent, which becomes claude) until it ends, however it ends
-       keep_requests.py now             the SessionEnd hook: finish $PLAYTRACE_REQUESTS before claude exits, so that the run is complete when the launcher returns
+       keep_requests.py now             the SessionEnd hook: finish $GRUESIGHT_REQUESTS before claude exits, so that the run is complete when the launcher returns
 """
 import fcntl
 import json
@@ -148,7 +148,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["watch"] and len(sys.argv) == 4:
         watch(sys.argv[2], int(sys.argv[3]))
     elif sys.argv[1:] == ["now"]:
-        if os.environ.get("PLAYTRACE_REQUESTS"):
-            fold(os.environ["PLAYTRACE_REQUESTS"], last=True)
+        if os.environ.get("GRUESIGHT_REQUESTS"):
+            fold(os.environ["GRUESIGHT_REQUESTS"], last=True)
     else:
         sys.exit(__doc__)

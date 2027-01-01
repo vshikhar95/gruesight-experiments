@@ -275,7 +275,7 @@ def render_html(study):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Playtrace Study Report — {html.escape(meta['id'])}</title>
+<title>Gruesight Study Report — {html.escape(meta['id'])}</title>
 <style>
   :root {{ --bg:#0f172a; --card:#1e293b; --line:#334155; --fg:#f1f5f9; --muted:#94a3b8; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; }}
   @media (prefers-color-scheme: light) {{

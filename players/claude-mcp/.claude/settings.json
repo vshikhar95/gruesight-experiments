@@ -1,12 +1,12 @@
 {
   "permissions": {
     "defaultMode": "dontAsk",
-    "allow": ["mcp__playtrace__step", "mcp__playtrace__look", "mcp__playtrace__help", "mcp__playtrace__save_note", "mcp__playtrace__replace_note", "mcp__playtrace__list_notes"],
+    "allow": ["mcp__gruesight__step", "mcp__gruesight__look", "mcp__gruesight__help", "mcp__gruesight__save_note", "mcp__gruesight__replace_note", "mcp__gruesight__list_notes"],
     "deny": ["Bash", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep", "WebFetch", "WebSearch", "Agent", "Task", "Skill", "TodoWrite"]
   },
   "hooks": {
-    "Stop": [{ "hooks": [{ "type": "command", "command": "[ -z \"$PLAYTRACE_RUN\" ] || \"${PLAYTRACE_BIN:-playtrace}\" resume-prompt \"$PLAYTRACE_RUN\" --hook", "timeout": 60 }] }],
-    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "[ -z \"$PLAYTRACE_REQUESTS\" ] || python3 \"$CLAUDE_PROJECT_DIR/keep_requests.py\" now", "timeout": 60 }] }]
+    "Stop": [{ "hooks": [{ "type": "command", "command": "[ -z \"$GRUESIGHT_RUN\" ] || \"${GRUESIGHT_BIN:-gruesight}\" resume-prompt \"$GRUESIGHT_RUN\" --hook", "timeout": 60 }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "[ -z \"$GRUESIGHT_REQUESTS\" ] || python3 \"$CLAUDE_PROJECT_DIR/keep_requests.py\" now", "timeout": 60 }] }]
   },
   "enableAllProjectMcpServers": false
 }

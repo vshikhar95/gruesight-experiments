@@ -1,6 +1,6 @@
 """Helper of run-child.sh (stdlib only): `result.py budget RUN`, `result.py count RUN`,
 `result.py result RUN PROVIDER PLAY_RC SEGMENTS_BEFORE [ANSWER_FILE]` (prints one Claude-shaped result JSON from the last NEW segment of the call's config.json).
-The segments are RUN/play/config.json's, or for a call after the run (PLAYTRACE_RECORD) that folder's."""
+The segments are RUN/play/config.json's, or for a call after the run (GRUESIGHT_RECORD) that folder's."""
 import json
 import os
 import re
@@ -9,7 +9,7 @@ import sys
 
 def segments(run, folder=None):
     try:
-        with open((folder or os.environ.get("PLAYTRACE_RECORD") or run + "/play") + "/config.json") as f:
+        with open((folder or os.environ.get("GRUESIGHT_RECORD") or run + "/play") + "/config.json") as f:
             return json.load(f)["segments"]
     except Exception:
         return []
@@ -26,7 +26,7 @@ def budget(run):
 
 def session_totals(run, before):
     """The totals of the player's session up to this call: its play, the note method's calls, and this folder's earlier ones. A fresh question is no part of it."""
-    record, note = os.path.realpath(os.environ["PLAYTRACE_RECORD"]), os.path.realpath(run + "/cycle/note")
+    record, note = os.path.realpath(os.environ["GRUESIGHT_RECORD"]), os.path.realpath(run + "/cycle/note")
     segs = segments(run, run + "/play")[-1:] + (segments(run, note) if note != record else []) + segments(run)[:before]
     return [s["totals"] for s in segs if not s.get("fresh")]
 
@@ -38,8 +38,8 @@ def result(run, provider, rc, before, answer=None):
         return {"type": "result", "subtype": "error_during_execution", "total_cost_usd": None, "num_turns": 0, "stop_reason": None, "is_error": True}
     t, stop = seg.get("totals") or {}, seg.get("stop_reason") or ""
     # a resumed session's total is cumulative, as Claude Code's is: note_method.py takes this call's cost as the step from the total before
-    parts = [t] if not os.environ.get("PLAYTRACE_RECORD") or seg.get("fresh") else [*session_totals(run, before), t]
-    token_capped = (seg.get("max_tokens") or 0) > 0 or (os.environ.get("PLAYTRACE_MAX_TOKENS") or "0") not in ("", "0")
+    parts = [t] if not os.environ.get("GRUESIGHT_RECORD") or seg.get("fresh") else [*session_totals(run, before), t]
+    token_capped = (seg.get("max_tokens") or 0) > 0 or (os.environ.get("GRUESIGHT_MAX_TOKENS") or "0") not in ("", "0")
     tokens_unknown = stop == "tokens_unknown" or (token_capped and any(p.get("token_unknown_requests") for p in parts))
     sub = "error_max_turns" if stop == "max_turns" and not tokens_unknown else "error_during_execution" if stop.startswith("error") or tokens_unknown or rc != 0 else "success"
     unpriced = provider in ("local", "nvidia") or (provider == "openai-chat" and token_capped)

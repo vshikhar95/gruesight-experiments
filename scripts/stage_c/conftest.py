@@ -26,7 +26,7 @@ def make_db(directory, app=exp_db.APPLICATION_ID, version=exp_db.SCHEMA_VERSION,
 
 
 def add_runs(directory, *run_ids):
-    """Compatibility no-op: core `runs` live in `playtrace.db`, not `experiments.db`."""
+    """Compatibility no-op: core `runs` live in `gruesight.db`, not `experiments.db`."""
     return None
 
 
@@ -164,7 +164,7 @@ def write_valid_records(exp, make_bin, scratch, **override):
     if code not in _PLUMBING:
         pe, m = plumbing_run(Path(scratch) / code[:8], bin)
         try:
-            with mock.patch.dict(os.environ, {"PLAYTRACE_BIN": str(bin)}):
+            with mock.patch.dict(os.environ, {"GRUESIGHT_BIN": str(bin)}):
                 exp_rehearsal.write_plumbing(exp, pe.workspace, m, experiment.load)
         finally:
             pe.close()
@@ -204,7 +204,7 @@ def make_world(root, name="t1", manifest="experiment.toml"):
     root = Path(root)
     (root / "game" / "runs" / "ck").mkdir(parents=True, exist_ok=True)
     (root / "game" / "runs" / "ck" / "run.id").write_text(CK_ID + "\n")
-    (root / "game" / "playtrace.toml").write_text('adapter = ["x"]\n')
+    (root / "game" / "gruesight.toml").write_text('adapter = ["x"]\n')
     (root / "st" / "arms").mkdir(parents=True, exist_ok=True)
     (root / "st" / "arms" / "read.toml").write_text('preset = "read"\n')
     (root / "st" / "arms" / "learn.toml").write_text('preset = "learn"\n')
@@ -225,7 +225,7 @@ def workspace(tmp_path, monkeypatch):
     ws = tmp_path / "ws"
     make_db(ws)
     add_runs(ws, *(run_id(i) for i in range(1, 40)))
-    monkeypatch.setenv("PLAYTRACE_WORKSPACE", str(ws))
+    monkeypatch.setenv("GRUESIGHT_WORKSPACE", str(ws))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     return ws
 
@@ -323,14 +323,14 @@ def fake_bin(tmp_path):
             f.unlink()
         for rid, c in counts.items():
             (d / (rid + ".json")).write_text(c if isinstance(c, str) else json.dumps(c))
-        b = d / "playtrace"
+        b = d / "gruesight"
         fake = d / "fake_commands.py"
         fake.write_text(FAKE_COMMANDS)
         init = "import sys; sys.path.insert(0, %r); import conftest; conftest.make_db(sys.argv[1])" % os.path.dirname(os.path.abspath(__file__))
         sha = hashlib.sha256(SCHEMA.read_bytes()).hexdigest()
         b.write_text('#!/bin/sh\n[ "$1" = schema-sha ] && { echo %s; exit 0; }\n'
                      '[ "$1" = version ] && [ "$2" = --json ] && { printf \'{"version":"0.1.0","core_sha":null,"schema_version":3,"schema_sha":"%s"}\\n\'; exit 0; }\n'
-                     '[ "$1" = workspace ] && [ "$2" = init ] && exec "%s" -c "%s" "$PLAYTRACE_WORKSPACE"\n'
+                     '[ "$1" = workspace ] && [ "$2" = init ] && exec "%s" -c "%s" "$GRUESIGHT_WORKSPACE"\n'
                      'case "$1" in save-note|replace-note|list-notes|recap) exec "%s" "%s" "$@";; esac\n'
                      '[ "$1" = notebook ] && exit 0\n'
                      '[ "$1" = run-counts ] && [ "$3" = --json ] && cat "%s/$2.json" 2>/dev/null\n' % (sha, sha, sys.executable, init, sys.executable, fake, d))

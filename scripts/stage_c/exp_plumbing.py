@@ -135,7 +135,7 @@ def twin_manifest(exp, checkpoint_runs):
 # ---------------------------------------------------------------- the run
 
 def checkpoint_flags(run_dir):
-    """`playtrace new` flags that give a twin's checkpoint the real checkpoint's mode, facts and strictness, read from its header (the first line of its trace.jsonl). A fork can only tighten
+    """`gruesight new` flags that give a twin's checkpoint the real checkpoint's mode, facts and strictness, read from its header (the first line of its trace.jsonl). A fork can only tighten
     facts and strictness and never change the mode, so a checkpoint made with other ones could not be forked by the arms that use it (the `told` and `assisted` presets). [] when the header cannot be read."""
     try:
         h = json.loads(Path(run_dir, "trace.jsonl").read_text(encoding="utf-8").split("\n", 1)[0])
@@ -181,7 +181,7 @@ def run(manifest, keep=False, out=print):
     repo = Path(exp_gates.REPO_ROOT)
     bin_ = exp_runstore.resolve_default_bin()
     if not os.access(bin_, os.X_OK):
-        raise PlumbingError("no binary at %s (set PLAYTRACE_BIN or RELAY_SRC_BIN)" % bin_)
+        raise PlumbingError("no binary at %s (set GRUESIGHT_BIN or RELAY_SRC_BIN)" % bin_)
     sha = exp_gates._sha(bin_)
     if not sha.startswith(real.m["binary_pin"]):
         raise PlumbingError("the binary %s (sha256 %s) is not the manifest's binary_pin %s: the plumbing run must use the binary the experiment will pin" % (bin_, sha[:16], real.m["binary_pin"]))
@@ -189,12 +189,12 @@ def run(manifest, keep=False, out=print):
     s = Path(os.path.realpath(tempfile.mkdtemp(prefix="plumbing-")))
     try:
         out("plumbing: scratch directory %s" % s)
-        env = {k: v for k, v in os.environ.items() if k not in ("PLAYTRACE_WORKSPACE", "CLAUDE_CODE_SESSION_ID", "RELAY_CHILD", "PLAYTRACE_BIN")}
-        env.update(PLAYTRACE_WORKSPACE=str(s / "ws"), RELAY_NO_OTEL="1", RELAY_SRC_BIN=bin_, PY=sys.executable)
+        env = {k: v for k, v in os.environ.items() if k not in ("GRUESIGHT_WORKSPACE", "CLAUDE_CODE_SESSION_ID", "RELAY_CHILD", "GRUESIGHT_BIN")}
+        env.update(GRUESIGHT_WORKSPACE=str(s / "ws"), RELAY_NO_OTEL="1", RELAY_SRC_BIN=bin_, PY=sys.executable)
         (s / "ws").mkdir()
         game, tr = s / "game", s / "repo"
         (game).mkdir()
-        (game / "playtrace.toml").write_text('adapter = ["python3", "%s", "--flights"]\nhash_interval = 30\n' % (repo / "tests" / "mock_adapter.py"))
+        (game / "gruesight.toml").write_text('adapter = ["python3", "%s", "--flights"]\nhash_interval = 30\n' % (repo / "tests" / "mock_adapter.py"))
         _sh([bin_, "workspace", "init"], env, "workspace init")
         _sh([sys.executable, "-I", repo / "scripts" / "stage_c" / "experiment.py", "init"], env, "experiment init")
         cks = {}
@@ -221,7 +221,7 @@ def run(manifest, keep=False, out=print):
         _sh(git + ["commit", "-q", "-m", "plumbing twin"], env, "git commit")
         twin = st / "plumbing.toml"
         tool = [sys.executable, "-I", tr / "scripts" / "stage_c" / "experiment.py"]
-        fenv = dict(env, PLAYTRACE_BIN=bin_)
+        fenv = dict(env, GRUESIGHT_BIN=bin_)
         _sh(tool + ["freeze", twin], fenv, "freezing the twin")
         _sh(git + ["add", "-A"], env, "git add")
         _sh(git + ["commit", "-q", "-m", "freeze the twin"], env, "git commit")

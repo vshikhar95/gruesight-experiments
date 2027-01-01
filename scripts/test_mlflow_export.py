@@ -112,7 +112,7 @@ def test_mlflow_refuses_text_and_odd_values_before_writing(started, tmp_path, lo
     assert not logged
 
 
-@pytest.mark.parametrize("bad", ["http://example.test:5000", "sqlite:///", "sqlite:///{tmp}/" + DB_FILE, "sqlite:///{tmp}/Experiments.DB", "sqlite:///{tmp}/PlayTrace.DB", "sqlite:///{tmp}/playtrace%2Edb", "sqlite:///{tmp}/a%20b.db", "sqlite:///{tmp}/repo/mlflow.db"])
+@pytest.mark.parametrize("bad", ["http://example.test:5000", "sqlite:///", "sqlite:///{tmp}/" + DB_FILE, "sqlite:///{tmp}/Experiments.DB", "sqlite:///{tmp}/Gruesight.DB", "sqlite:///{tmp}/Playtrace.DB", "sqlite:///{tmp}/gruesight%2Edb", "sqlite:///{tmp}/a%20b.db", "sqlite:///{tmp}/repo/mlflow.db"])
 def test_mlflow_refuses_a_store_that_is_not_a_local_file_of_its_own(tmp_path, bad):
     (tmp_path / "repo" / ".git").mkdir(parents=True)
     (tmp_path / "repo" / ".git" / "HEAD").write_text("ref: refs/heads/main\n")

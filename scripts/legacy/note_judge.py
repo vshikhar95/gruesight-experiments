@@ -3,14 +3,14 @@
 The script never calls a model: it writes a batch file (one fixed-text prompt per note, temperature 0 requested), the harness runs it, and the
 script reads the results file back.
 
-  note_judge.py --emit-batch LEDGER --out DIR [--lexicon FILE] [--playtrace BIN] [--window TICKS] [--seed N]
+  note_judge.py --emit-batch LEDGER --out DIR [--lexicon FILE] [--gruesight BIN] [--window TICKS] [--seed N]
         shown notes = the current entries of every chain notebook a reader row names (`nb_src`); writes DIR/batch.jsonl (id, prompt, note,
         temperature) and DIR/key.json (id -> arm, chain, note id), kept apart. Ids are anonymous and shuffled; the prompt has no arm or outcome.
   note_judge.py --sample N --batch DIR/batch.jsonl --key DIR/key.json --out sample.csv
         a random sample stratified by arm, blind to arm, as a CSV (id, prompt, kind, correctness) for the owner to label
   note_judge.py --ingest results.jsonl --key DIR/key.json [--calibrate owner_labels.csv] [--json]
         results.jsonl lines: {"id": ..., "answer": "<the model's text containing one JSON object>"}; prints the per-arm table. With --calibrate
-        (owner_labels.csv: id,kind,correctness; or the labels.jsonl that `playtrace view --label` saves, joined through key.json: label note_id ==
+        (owner_labels.csv: id,kind,correctness; or the labels.jsonl that `gruesight view --label` saves, joined through key.json: label note_id ==
         key[id]["note"]; kind null = "unsure", skipped) it reports agreement; below 80% on kind or on correctness (the owner's checkable true/false notes)
         the judge is ADVISORY and the table uses the owner's labels.
   note_judge.py --test
@@ -18,9 +18,9 @@ script reads the results file back.
 Running the batch (a pinned model, no tools; `claude -p` has no temperature flag, so determinism comes from the pinned model and the fixed text):
   jq -c . DIR/batch.jsonl | while read -r l; do id=$(jq -r .id <<<"$l"); jq -r .prompt <<<"$l" | claude -p --model MODEL --tools "" \\
       --output-format text | jq -Rsc --arg id "$id" '{id:$id,answer:.}'; done > results.jsonl
-Notes: evidence excerpts come from `playtrace recap RUN --json` (every death of the run, or with --window only those within
+Notes: evidence excerpts come from `gruesight recap RUN --json` (every death of the run, or with --window only those within
 TICKS of the evidence tick, and the last place);
-the recap is told-free and lexicon-mapped by playtrace itself. Without the binary or the run the excerpt says so and correctness is expected
+the recap is told-free and lexicon-mapped by gruesight itself. Without the binary or the run the excerpt says so and correctness is expected
 to be 'unverifiable'."""
 import argparse, csv, json, os, random, re, subprocess, sys, tempfile, tomllib
 
@@ -100,7 +100,7 @@ def resolve_run(runs_dir, run, relays):
     return next(iter(hit)) if hit and len(hit) == 1 else run
 
 
-def emit(ledger, out, lexicon=None, pt="playtrace", window=None, seed=1, exc=excerpt):
+def emit(ledger, out, lexicon=None, pt="gruesight", window=None, seed=1, exc=excerpt):
     rows = [r for r in jl(ledger) if r.get("role") == "reader" and r.get("nb_src") and r.get("status", "ok") == "ok"]
     runs_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(ledger))))   # <runs>/studies/<name>/ledger.jsonl
     relays = relay_runs(ledger, runs_dir); seen, notes = set(), []
@@ -139,7 +139,7 @@ def sample(batch, key, n, seed=1):
 
 
 def owner_labels(path, key):
-    """{batch id: (kind, correctness)} from a CSV (id,kind,correctness) or a `playtrace view --label` labels.jsonl. In the jsonl a label with a
+    """{batch id: (kind, correctness)} from a CSV (id,kind,correctness) or a `gruesight view --label` labels.jsonl. In the jsonl a label with a
     null kind (unsure / skip) is dropped, a null correctness is kept as "" (not checkable), and a note_id that is not in the key is an error."""
     if not path.endswith(".jsonl"):
         return {r["id"]: (r["kind"].strip(), r["correctness"].strip()) for r in csv.DictReader(open(path, newline=""))}
@@ -216,7 +216,7 @@ def test():
     for b in batch:
         assert not re.search(r"reflect|lmgame|none", b["prompt"]) and "guard = sentry" in b["prompt"] and b["temperature"] == 0, b
     assert os.path.exists(os.path.join(d, "out", "key.json")) and not re.search(r"reflect|lmgame|chain", open(os.path.join(d, "out", "batch.jsonl")).read())
-    assert excerpt(d, "../x", 1, "playtrace", 5) == "(no usable evidence run)" and excerpt(d, "r1", 1, "/nonexistent", 5) == "(recap unavailable)"
+    assert excerpt(d, "../x", 1, "gruesight", 5) == "(no usable evidence run)" and excerpt(d, "r1", 1, "/nonexistent", 5) == "(recap unavailable)"
     # a note citing a relay dir gets the excerpt of the one run that used it; two runs naming it is ambiguous and falls back
     rd = os.path.join(d, "runs")
     def mk(name, cmds, trace=False):
@@ -224,7 +224,7 @@ def test():
         if trace: open(os.path.join(rd, name, "trace.jsonl"), "w").write("{}\n")
         return {"arm": "x", "run": "/abs/else/" + name}
     L2 = os.path.join(st, "ledger2.jsonl")
-    open(L2, "w").write("".join(json.dumps(r) + "\n" for r in [mk("run-a", ["b/playtrace act /s/play/relay-abc123 step 1", "b act /s/play/relay-abc1234x"]), mk("run-b", ["x /s/play/relay-dd01"]), mk("run-c", ["x /s/play/relay-dd01 s"]), mk("run-d", ["x /s/play/relay-ee02"], True)]))
+    open(L2, "w").write("".join(json.dumps(r) + "\n" for r in [mk("run-a", ["b/gruesight act /s/play/relay-abc123 step 1", "b act /s/play/relay-abc1234x"]), mk("run-b", ["x /s/play/relay-dd01"]), mk("run-c", ["x /s/play/relay-dd01 s"]), mk("run-d", ["x /s/play/relay-ee02"], True)]))
     m = relay_runs(L2, rd)
     assert [resolve_run(rd, n, m) for n in ("relay-abc123", "relay-dd01", "relay-ffff", "run-d", "relay-ee02")] == ["run-a", "relay-dd01", "relay-ffff", "run-d", "run-d"], m
     ids = [b["id"] for b in batch]; k0 = key[ids[0]]["arm"]
@@ -238,7 +238,7 @@ def test():
            {"id": ids[2], "answer": json.dumps({"kind": "general-mechanics", "correctness": "unverifiable", "reason": "r"})}]
     o = ingest(bad, key, owner); assert o["status"] == "ADVISORY" and o["unparsed"] == [ids[1]] and o["headline"].startswith("owner") and o["owner_table"], o
     assert ingest(good, key)["status"].startswith("ADVISORY")
-    # owner labels as saved by `playtrace view --label`: joined by note id, unsure (null kind) dropped, unknown note refused, csv still works
+    # owner labels as saved by `gruesight view --label`: joined by note id, unsure (null kind) dropped, unknown note refused, csv still works
     lj = os.path.join(d, "labels.jsonl")
     open(lj, "w").write("".join(json.dumps(r) + "\n" for r in [{"type": "meta", "format": 1, "study": "s"}] + [
         {"type": "label", "note_id": key[ids[0]]["note"], "kind": "level-route", "correctness": "true", "comment": ""},
@@ -256,7 +256,7 @@ def test():
 def main(a):
     if a.test: return test()
     if a.emit_batch:
-        b, _ = emit(a.emit_batch, a.out, a.lexicon, a.playtrace, a.window, a.seed); print("%d notes -> %s" % (len(b), a.out)); return
+        b, _ = emit(a.emit_batch, a.out, a.lexicon, a.gruesight, a.window, a.seed); print("%d notes -> %s" % (len(b), a.out)); return
     if a.sample:
         s = sample(jl(a.batch), json.load(open(a.key)), a.sample, a.seed)
         with open(a.out, "w", newline="") as f:
@@ -271,6 +271,6 @@ def main(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--test", action="store_true"); p.add_argument("--emit-batch", metavar="LEDGER"); p.add_argument("--out"); p.add_argument("--lexicon")
-    p.add_argument("--playtrace", default="playtrace"); p.add_argument("--window", type=int, default=None); p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--gruesight", default="gruesight"); p.add_argument("--window", type=int, default=None); p.add_argument("--seed", type=int, default=1)
     p.add_argument("--sample", type=int); p.add_argument("--batch"); p.add_argument("--key"); p.add_argument("--ingest"); p.add_argument("--calibrate"); p.add_argument("--json", action="store_true")
     main(p.parse_args())

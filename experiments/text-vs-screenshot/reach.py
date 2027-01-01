@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Can a player walk to something it can already see, with our text as well as with the game's own screen? Short Brogue tasks, played by
-playtrace's built-in player (`playtrace play`). See README.md, part 3.
+gruesight's built-in player (`gruesight play`). See README.md, part 3.
 
   reach.py starts GAME OUT [--first 0] [--n 100]    find the starts: each its own dungeon, the target in view, no enemy in view
   reach.py run GAME OUT --model M [options]         play each start with both views; resumes: finished ones are kept
@@ -88,12 +88,12 @@ def reached(game, start, inputs):
 
 
 def play(a, start, view):
-    new = subprocess.run([a.playtrace, "new", a.game, "--seed", str(start["seed"]), "--config", a.out / f"{view}.toml"], capture_output=True, text=True, check=True)
+    new = subprocess.run([a.gruesight, "new", a.game, "--seed", str(start["seed"]), "--config", a.out / f"{view}.toml"], capture_output=True, text=True, check=True)
     run = pathlib.Path(re.match(r"run (.+)", new.stdout)[1])
     for i in range(0, len(start["keys"]), 500):  # one action holds at most 600 ticks
         walk = "; ".join(f"hold {b} {len(list(k))}" for b, k in itertools.groupby(start["keys"][i:i + 500]))
-        subprocess.run([a.playtrace, "act", run, "--game", a.game, walk], capture_output=True, text=True, check=True)
-    subprocess.run([a.playtrace, "act", run, "--game", a.game, "wait 1"], capture_output=True, text=True, check=True)  # no time passes; the player's first look then says nothing about the walk
+        subprocess.run([a.gruesight, "act", run, "--game", a.game, walk], capture_output=True, text=True, check=True)
+    subprocess.run([a.gruesight, "act", run, "--game", a.game, "wait 1"], capture_output=True, text=True, check=True)  # no time passes; the player's first look then says nothing about the walk
     system = a.out / f"{view}-{start['seed']}.txt"
     system.write_text((a.out / f"{view}.txt").read_text().replace("{target}", start["target"]["name"]))
     return g.finish(a, run, start["seed"], view, system, STEPS, [], lambda run: reached(a.game, start, c.read(run / "inputs.jsonl")))

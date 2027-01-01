@@ -658,7 +658,7 @@ def plan_shape(exp):
 
 def write_plumbing(exp, workspace, run_manifest, loader):
     """Record that the plumbing case passed, from evidence only. `workspace` (the plumbing run's scratch workspace) must hold the experiment of
-    `run_manifest` SEALED, with this manifest's plan shape, `verify` saying `complete` against the real run store (`$PLAYTRACE_BIN`, else the experiment's pinned binary), and a freeze record
+    `run_manifest` SEALED, with this manifest's plan shape, `verify` saying `complete` against the real run store (`$GRUESIGHT_BIN`, else the experiment's pinned binary), and a freeze record
     whose stage_c pins are the current files (so it ran under the current code pin). The record carries that experiment's records_sha256.
     `loader(manifest, workspace)` is `experiment.load`."""
     ran = loader(run_manifest, Path(workspace))

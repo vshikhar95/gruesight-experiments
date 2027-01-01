@@ -199,11 +199,11 @@ def test_relay_modelcheck_uses_the_rule(tmp_path):
 @pytest.fixture
 def play_bin(tmp_path, monkeypatch):
     """A binary whose `play --help` lists the flags the rig launcher passes."""
-    b = tmp_path / "bin" / "playtrace"
+    b = tmp_path / "bin" / "gruesight"
     b.parent.mkdir()
     b.write_text("#!/bin/sh\necho '--provider --model --max-turns --max-acts --max-cost-usd --max-tokens --base-url --api-key-env --allow-paid --resume --ask --record'\n")
     b.chmod(b.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("PLAYTRACE_BIN", str(b))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(b))
     monkeypatch.delenv("RELAY_CHILD", raising=False)
     return b
 
@@ -243,7 +243,7 @@ def test_a_codex_launcher_that_does_not_pass_the_model_is_refused(tmp_path, play
     exp = loaded(tmp_path, CODEX)
     bad_repo(tmp_path, monkeypatch, "players/codex", "relay-child.sh", "#!/bin/sh\nexec codex exec -m wrong\n")
     got = exp_gates.launch_problems(exp)
-    assert any("does not pass -m gpt-5" in p for p in got) and any("no PLAYTRACE_MODEL" in p for p in got), got
+    assert any("does not pass -m gpt-5" in p for p in got) and any("no GRUESIGHT_MODEL" in p for p in got), got
 
 
 @pytest.mark.parametrize("top", [
@@ -258,7 +258,7 @@ def test_a_rig_launcher_is_probed_with_a_fake_play(tmp_path, play_bin, monkeypat
     monkeypatch.setenv("DEEPSEEK_API_KEY", "k")
     exp = loaded(tmp_path, top)
     assert exp_gates.launch_problems(exp) == []
-    bad_repo(tmp_path, monkeypatch, "players/rig", "run-child.sh", '#!/bin/sh\nexec "$PLAYTRACE_BIN" play --provider x --model y\n')
+    bad_repo(tmp_path, monkeypatch, "players/rig", "run-child.sh", '#!/bin/sh\nexec "$GRUESIGHT_BIN" play --provider x --model y\n')
     assert any("does not call `play --provider" in p for p in exp_gates.launch_problems(exp))
 
 
@@ -270,7 +270,7 @@ def test_a_langchain_launcher_is_probed_and_needs_its_environment(tmp_path, play
     monkeypatch.setenv("NVIDIA_API_KEY", "k")
     assert exp_gates.launch_problems(exp) == [], "`play --help` is not asked for: the built-in loop is not used"
     monkeypatch.undo()
-    bad_repo(tmp_path, monkeypatch, "players/langchain", "run-child.sh", '#!/bin/sh\nexec "$PLAYTRACE_LANGCHAIN_PYTHON" play.py --model wrong\n')
+    bad_repo(tmp_path, monkeypatch, "players/langchain", "run-child.sh", '#!/bin/sh\nexec "$GRUESIGHT_LANGCHAIN_PYTHON" play.py --model wrong\n')
     got = exp_gates.launch_problems(exp)
     assert any("the langchain launcher does not call" in p for p in got) and any("make langchain" in p for p in got), got
 

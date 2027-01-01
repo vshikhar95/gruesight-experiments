@@ -14,10 +14,10 @@ Several models and a person play the same seeds of a turn-based deck builder wit
 
 | Player | How it plays | What it remembers |
 |---|---|---|
-| Particle-1, Nemotron 3.5 Lightning (free) | playtrace's built-in player; any number of presses in a step | the whole game |
-| Haiku | Claude Code, started by playtrace, on a signed-in machine | the whole game |
+| Particle-1, Nemotron 3.5 Lightning (free) | gruesight's built-in player; any number of presses in a step | the whole game |
+| Haiku | Claude Code, started by gruesight, on a signed-in machine | the whole game |
 | `script` | no model: blocks when damage is coming, else hits the weakest enemy; takes the first reward card; rests below half health, else upgrades; always takes the left road | - |
-| A person | the game's own page (`adapters/slaytheweb/playtrace/record.py`) | the whole game |
+| A person | the game's own page (`adapters/slaytheweb/gruesight/record.py`) | the whole game |
 
 - **The person** plays seeds they have not seen, each once. Only first tries count.
 - The person sees the game's page and the models get our text. The page also lets no room be chosen after "No thanks" at a campfire, while a model's `leave` moves on.
@@ -27,7 +27,7 @@ Several models and a person play the same seeds of a turn-based deck builder wit
 ## Run it
 
 ```bash
-playtrace adapter fetch slaytheweb
+gruesight adapter fetch slaytheweb
 python3 experiments/slaytheweb/spire.py run games/slaytheweb OUT --player script --seeds 500-503
 OPENROUTER_API_KEY=... python3 experiments/slaytheweb/spire.py run games/slaytheweb OUT --player builtin --model particle-ai/particle-1:free --seeds 500-503
 python3 experiments/slaytheweb/spire.py run games/slaytheweb OUT --player claude --model haiku --seeds 500-503

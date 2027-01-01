@@ -1,6 +1,6 @@
 # The memory ladder (research framing, 2026-12-02)
 
-playtrace's research question, stated plainly: **does an LLM agent get better at a game from its own play, and which kind of memory makes that happen?** Each condition below is one rung; a rerun compares a few rungs on the same game state. Owner framing, 2026-12-02.
+gruesight's research question, stated plainly: **does an LLM agent get better at a game from its own play, and which kind of memory makes that happen?** Each condition below is one rung; a rerun compares a few rungs on the same game state. Owner framing, 2026-12-02.
 
 ## The unit
 

@@ -2,7 +2,7 @@
 """MLflow exporter (design D10 with disputes 2 and 12): a one-way, disposable search index over SEALED experiments.
 
 usage: mlflow_export.py RECORDS_JSONL --store sqlite:////absolute/path/mlflow.db
-       (needs PLAYTRACE_WORKSPACE; run with `uv run --group mlflow python scripts/mlflow_export.py ...`)
+       (needs GRUESIGHT_WORKSPACE; run with `uv run --group mlflow python scripts/mlflow_export.py ...`)
 
 Reads two things: the export file (`experiment.py export` writes it) and the experiment's last `seal_events` row. It refuses
 unless that row is a seal of exactly these bytes. Only the fields listed below are sent, never text. Nothing reads MLflow back.
@@ -85,7 +85,7 @@ def payload(exp_row, rows, sha):
     of at most MAX_TEXT characters (the ledger does not check what is inside `nb_read` or `episodes`)."""
     exp_id = exp_row["id"]
     common = {"experiment": exp_id, "records_sha256": sha, "mlflow.source.git.commit": exp_row["git_commit"]}
-    tags = {"playtrace.experiment": exp_id, "export_format": exp_ledger.EXPORT_FORMAT, **{k: exp_row[k] for k in ("freeze_sha", "manifest_sha256", "plan_sha256", "git_commit", "schema_version")}}
+    tags = {"gruesight.experiment": exp_id, "export_format": exp_ledger.EXPORT_FORMAT, **{k: exp_row[k] for k in ("freeze_sha", "manifest_sha256", "plan_sha256", "git_commit", "schema_version")}}
     try:
         runs = [_run(r, common, exp_id.split("/")[0]) for r in rows]
     except (ValueError, TypeError, AttributeError, KeyError) as e:
@@ -106,7 +106,7 @@ def store_file(store):
     path = Path(os.path.realpath(store[len(prefix):]))
     if set("%?#") & set(str(path)):   # SQLAlchemy would decode or cut these, and open a file other than the one checked here
         raise ExperimentError("--store path must not contain %%, ? or #: %s" % path)
-    if path.name.casefold() in {exp_db.DB_FILE, "playtrace.db"}:   # casefold: macOS volumes ignore case
+    if path.name.casefold() in {exp_db.DB_FILE, "gruesight.db", "playtrace.db"}:   # casefold: macOS volumes ignore case
         raise ExperimentError("--store names the workspace database itself (%s): MLflow would write its own tables into it" % path)
     root = exp_export._git_root(path.parent)
     if root:

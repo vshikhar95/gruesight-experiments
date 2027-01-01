@@ -83,7 +83,7 @@ def test_pytest_subprocess_env_is_scrubbed_and_gets_the_workspace(fz, monkeypatc
     out = []
     monkeypatch.setattr(exp_gates.subprocess, "run", lambda cmd, **kw: out.append(kw["env"]) or subprocess.CompletedProcess(cmd, 0, "", ""))
     exp_gates.run_phase(fz.exp, "pre", workspace="/scratch/ws")
-    assert out[0]["PLAYTRACE_WORKSPACE"] == "/scratch/ws" and "PYTEST_ADDOPTS" not in out[0]
+    assert out[0]["GRUESIGHT_WORKSPACE"] == "/scratch/ws" and "PYTEST_ADDOPTS" not in out[0]
 
 
 def test_scratch_workspace_is_removed_unless_kept_and_when_it_raises(rw, monkeypatch):
@@ -287,7 +287,7 @@ def test_only_the_rehearsal_passes_counts_to_verify():
 
 def test_rehearse_cli_writes_the_record_prints_the_diagnosis_and_the_kept_path(rw, capsys, monkeypatch):
     e, bin = rw
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     monkeypatch.setattr(exp_rehearsal, "SIMS", dict(S))
     monkeypatch.setattr("sys.argv", ["experiment.py", "rehearse", e.manifest_path, "--keep"])
     with pytest.raises(SystemExit) as x:
@@ -416,7 +416,7 @@ def test_a_plumbing_manifest_needs_neither_record_to_freeze(fz, new_exp):
 
 def test_plumbing_refuses_a_real_frozen_run_as_evidence(fz, fake_bin, tmp_path, monkeypatch):
     bin = fake_bin({CK_ID: plumbing_counts(0), **{run_id(i): plumbing_counts(i) for i in range(1, 12)}})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     pe, m = plumbing_run(tmp_path / "pw8", bin)
     try:
         Path(m).write_text(Path(m).read_text().replace("plumbing = true\n", ""))
@@ -435,7 +435,7 @@ def test_the_freeze_pins_the_rehearsal_and_plumbing_records(fz):
 # ---------- the plumbing record is written from evidence ----------
 def test_plumbing_record_comes_from_a_sealed_complete_experiment(fz, fake_bin, tmp_path, monkeypatch):
     bin = fake_bin({CK_ID: plumbing_counts(0), **{run_id(i): plumbing_counts(i) for i in range(1, 12)}})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     pe, m = plumbing_run(tmp_path / "pw1", bin)
     try:
         sha = exp_rehearsal.write_plumbing(fz.exp, pe.workspace, m, experiment.load)
@@ -459,7 +459,7 @@ def test_plumbing_record_comes_from_a_sealed_complete_experiment(fz, fake_bin, t
 
 def test_plumbing_refuses_a_run_of_another_plan_shape(fz, fake_bin, tmp_path, monkeypatch):
     bin = fake_bin({CK_ID: plumbing_counts(0), **{run_id(i): plumbing_counts(i) for i in range(1, 12)}})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     pe, m = plumbing_run(tmp_path / "pw4", bin)
     try:
         other = Path(fz.exp.manifest_path)
@@ -480,7 +480,7 @@ def test_plumbing_cli_needs_its_evidence(fz, capsys, monkeypatch):
 # ---------- what the plumbing record accepts ----------
 def test_plumbing_refuses_an_exploratory_experiment_as_evidence(fz, fake_bin, tmp_path, monkeypatch):
     bin = fake_bin({CK_ID: plumbing_counts(0), **{run_id(i): plumbing_counts(i) for i in range(1, 12)}})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     pe, m = plumbing_run(tmp_path / "pw5", bin)
     try:
         Path(m).write_text(Path(m).read_text().replace("prereg =", "exploratory = true\nprereg ="))
@@ -492,7 +492,7 @@ def test_plumbing_refuses_an_exploratory_experiment_as_evidence(fz, fake_bin, tm
 
 def test_plumbing_refuses_a_frozen_run_with_another_reader_count(fz, fake_bin, tmp_path, monkeypatch):
     bin = fake_bin({CK_ID: plumbing_counts(0), **{run_id(i): plumbing_counts(i) for i in range(1, 12)}})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     pe, m = plumbing_run(tmp_path / "pw6", bin)
     try:
         other = Path(fz.exp.manifest_path)
@@ -505,7 +505,7 @@ def test_plumbing_refuses_a_frozen_run_with_another_reader_count(fz, fake_bin, t
 
 def test_plumbing_refuses_evidence_whose_freeze_record_changed(fz, fake_bin, tmp_path, monkeypatch):
     bin = fake_bin({CK_ID: plumbing_counts(0), **{run_id(i): plumbing_counts(i) for i in range(1, 12)}})
-    monkeypatch.setenv("PLAYTRACE_BIN", str(bin))
+    monkeypatch.setenv("GRUESIGHT_BIN", str(bin))
     pe, m = plumbing_run(tmp_path / "pw7", bin)
     try:
         fp = Path(exp_ledger.freeze_path(pe))

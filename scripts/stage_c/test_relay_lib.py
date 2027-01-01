@@ -15,7 +15,7 @@ OK = dict(plan_idx=3, run_id=run_id(3), status="ok", cost=0.1, model="haiku", wa
 
 
 def cli(script, *args, stdin=None, bin=None):
-    env = dict(os.environ, **({"PLAYTRACE_BIN": str(bin)} if bin else {}))
+    env = dict(os.environ, **({"GRUESIGHT_BIN": str(bin)} if bin else {}))
     return subprocess.run([sys.executable, "-I", script, *map(str, args)], input=stdin, capture_output=True, text=True, env=env)
 
 

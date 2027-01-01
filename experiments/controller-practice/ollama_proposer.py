@@ -17,7 +17,7 @@ def local(path, body=None):
 def main():
     role, evidence_file, output = sys.argv[1:]
     evidence = json.loads(Path(evidence_file).read_text())
-    model = os.environ["PLAYTRACE_PRACTICE_MODEL"]
+    model = os.environ["GRUESIGHT_PRACTICE_MODEL"]
     if role == "broad":
         # The model gets the same live observation as the frozen planner, plus the executor's
         # waypoint vocabulary. It can choose either goal on either side of the crossing.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Does a player reach the goal as often with our text as with the game's own screen? Whole Brogue games, played by playtrace's
-built-in player (`playtrace play`). See README.md.
+"""Does a player reach the goal as often with our text as with the game's own screen? Whole Brogue games, played by gruesight's
+built-in player (`gruesight play`). See README.md.
 
   games.py run GAME OUT --model M --first 20000 --games 50 [--base-url URL | --provider openrouter]    resumes: finished games are kept
   games.py score OUT --model M
@@ -26,19 +26,19 @@ Start with `look`. Then send one step at a time and read its result."""
 
 
 def play(a, seed, view, tmp):
-    """One game through playtrace: its row, or None if the player failed (the model was away) before the game was decided."""
+    """One game through gruesight: its row, or None if the player failed (the model was away) before the game was decided."""
     cfg = tmp / f"{view}.toml"
-    new = subprocess.run([a.playtrace, "new", a.game, "--seed", str(seed), "--config", cfg], capture_output=True, text=True, check=True)
+    new = subprocess.run([a.gruesight, "new", a.game, "--seed", str(seed), "--config", cfg], capture_output=True, text=True, check=True)
     return finish(a, pathlib.Path(re.match(r"run (.+)", new.stdout)[1]), seed, view, tmp / f"{view}.txt", STEPS, ["--stop-on", GOAL_EVENT, "--stop-on", "death"], lambda run: outcome(c.read(run / "trace.jsonl")))
 
 
 def finish(a, run, seed, view, system, steps, stops, outcome):
     """Let the player play an open run, and return its row."""
-    cmd = [a.playtrace, "play", "--run", run, "--game", a.game, "--provider", a.provider, "--model", a.model, "--system", system, "--prompt", "Play now.",
+    cmd = [a.gruesight, "play", "--run", run, "--game", a.game, "--provider", a.provider, "--model", a.model, "--system", system, "--prompt", "Play now.",
            "--max-acts", str(steps), "--max-turns", str(3 * steps), *stops, *(["--reasoning", a.reasoning] if a.reasoning else []),
            *(["--host", a.host] if a.host else []), *(["--allow-paid", "--max-cost-usd", str(a.max_game_usd)] if a.max_game_usd else [])]
     out = subprocess.run([*cmd, *(["--base-url", a.base_url] if a.base_url else [])], capture_output=True, text=True)
-    subprocess.run([a.playtrace, "daemon", "stop", run], capture_output=True)
+    subprocess.run([a.gruesight, "daemon", "stop", run], capture_output=True)
     seg = json.loads((run / "play/config.json").read_text())["segments"][-1]
     if seg["stop_reason"].startswith("error"):
         print(seed, view, out.stderr.strip()[:300], flush=True)
@@ -133,7 +133,7 @@ def report(out, model, goal="reached level 2"):
 
 
 def player_options(q):
-    q.add_argument("game", type=pathlib.Path); q.add_argument("out", type=pathlib.Path); q.add_argument("--model", required=True); q.add_argument("--playtrace", default="playtrace")
+    q.add_argument("game", type=pathlib.Path); q.add_argument("out", type=pathlib.Path); q.add_argument("--model", required=True); q.add_argument("--gruesight", default="gruesight")
     q.add_argument("--provider", choices=("local", "openrouter"), default="local"); q.add_argument("--base-url"); q.add_argument("--host", help="OpenRouter: the one host to use"); q.add_argument("--reasoning", choices=("none", "low", "medium", "high"))
     q.add_argument("--max-usd", type=float, help="paid models: the most this file's games may cost together"); q.add_argument("--max-game-usd", type=float, help="paid models: the most one game may cost")
     q.add_argument("--workers", type=int, default=1); q.add_argument("--minutes", type=float, default=60, help="start no game after this long")

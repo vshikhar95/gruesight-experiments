@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """Study manifest loader and plan generator for `relay.sh --experiment` (stdlib only, python >= 3.11).
-usage: experiment.py init            create (or verify) $PLAYTRACE_WORKSPACE/experiments.db
+usage: experiment.py init            create (or verify) $GRUESIGHT_WORKSPACE/experiments.db
        experiment.py env MANIFEST    print shell assignments (eval'd by relay.sh); writes nothing
        experiment.py start MANIFEST  insert the experiment's row in the workspace database (again with the same manifest: no change)
        experiment.py plan MANIFEST   print the plan, one canonical JSON row per line (writes nothing; no plan.jsonl exists anywhere)
        experiment.py row MANIFEST    one ledger row from the JSON object on stdin (what only the caller knows; see exp_row.py), counts from
-                                     `run-counts`; prints the inserted row. Binary: $PLAYTRACE_BIN, else <experiment dir>/bin/playtrace
+                                     `run-counts`; prints the inserted row. Binary: $GRUESIGHT_BIN, else <experiment dir>/bin/gruesight
        experiment.py export MANIFEST write <experiment dir>/records.jsonl from the current seal (sealed experiments only), print path and sha
        experiment.py base-rate MANIFEST  write base-rate.json beside the manifest from the sealed rows (a pilot's output for [rehearsal] base_rate); print path and the file's sha256
-       experiment.py verify MANIFEST print the verdict as JSON; exit 0 only when it is `complete` (binary: $PLAYTRACE_BIN, else <experiment dir>/bin/playtrace)
+       experiment.py verify MANIFEST print the verdict as JSON; exit 0 only when it is `complete` (binary: $GRUESIGHT_BIN, else <experiment dir>/bin/gruesight)
        experiment.py finish MANIFEST [--no-seal]  verify, seal when the verdict is complete or stopped_at_cap, rewrite status.json (exp_finish.py); exit 0 when the
                                      experiment is sealed (with --no-seal: when it could be), 7 when it is not (verify failed or rows missing), 2 when there is nothing to read
        experiment.py unseal MANIFEST --reason TEXT   append an `unseal` event and rewrite status.json
        experiment.py freeze MANIFEST write freeze.json beside the manifest (G1, exp_gates.py): claim tags, the `pre` tests, the pin set; exit 2 with each reason when refused
        experiment.py rehearse MANIFEST [--keep]  the dress rehearsal (exp_rehearsal.py): simulate the ledger in a scratch workspace, write rehearsal.json beside the manifest, print the
-                                     diagnosis; exit 0 only when it passed (--keep leaves the scratch workspace and prints its path). Binary: $PLAYTRACE_BIN, else the pinned one
+                                     diagnosis; exit 0 only when it passed (--keep leaves the scratch workspace and prints its path). Binary: $GRUESIGHT_BIN, else the pinned one
        experiment.py plumbing MANIFEST --from WORKSPACE RUN_MANIFEST   write plumbing.json beside MANIFEST from evidence: WORKSPACE holds the experiment of RUN_MANIFEST sealed, with
                                      MANIFEST's plan shape, verify complete, frozen under the current stage_c files (plumbing_run.sh builds that evidence and calls this)
        experiment.py gate MANIFEST   the start gate (G2): freeze record, pins, claims and `pre` tests match, and the experiment is not sealed; exit 6 with each reason on its own line when refused
-                                     (binary: $PLAYTRACE_BIN, else <experiment dir>/bin/playtrace). Order of use: freeze (once), gate (every relay start), start
+                                     (binary: $GRUESIGHT_BIN, else <experiment dir>/bin/gruesight). Order of use: freeze (once), gate (every relay start), start
        experiment.py tsv MANIFEST    the plan, built in memory, as tab-separated lines for relay.sh ("-" = empty):
                                 idx arm role chain seq ckrun cktick config config_sha256 nb nb_src
        experiment.py --test          self-check
@@ -68,7 +68,7 @@ CONNECTORS = {"claude-cli": {"calls": ("ask", "resume"), "transport": "mcp", "la
               "codex-cli": {"calls": ("ask", "resume"), "transport": "mcp", "launcher": "players/codex/relay-child.sh", "provider": "openai", "cost_basis": "subscription"},
               "rig": {"calls": ("ask", "resume"), "transport": "tool_loop", "launcher": "players/rig/run-child.sh"},
               "langchain": {"calls": ("ask", "resume"), "transport": "mcp", "launcher": "players/langchain/run-child.sh"}}
-# API providers supported by both `rig` (`playtrace play`) and `langchain`: (default key variable, cost basis).
+# API providers supported by both `rig` (`gruesight play`) and `langchain`: (default key variable, cost basis).
 # NVIDIA's hosted models are a trial service: limited in rate, not charged ("trial": the cost of 0 is not a price).
 # Direct providers (`gemini`, `anthropic`, `openai-responses`) report no cost, so no dollar ceiling could hold.
 COMMON_API_PROVIDERS = {
@@ -184,7 +184,7 @@ def player_in(m, arm_id):
             if provider == "local":
                 raise ExperimentError("%s: player api_key_env is not allowed for provider local; use provider = \"openai-chat\" for authenticated endpoints" % where)
             k = p["api_key_env"]
-            if not KEY_ENV_RE.fullmatch(k) or k in UNSAFE_KEY_ENVS or k.startswith(("LD_", "DYLD_", "PYTHON", "PLAYTRACE_")):
+            if not KEY_ENV_RE.fullmatch(k) or k in UNSAFE_KEY_ENVS or k.startswith(("LD_", "DYLD_", "PYTHON", "GRUESIGHT_")):
                 raise ExperimentError("%s: player api_key_env must be a safe uppercase env var name like DEEPSEEK_API_KEY (never a raw key)" % where)
             key_env = k
         if base_url is None and provider == "local":
@@ -204,14 +204,14 @@ def player_in(m, arm_id):
                 raise ExperimentError("%s: player base_url with provider openai-chat requires api_key_env so the default key is not sent to another host" % where)
         if "allow_paid" in p and provider != "openrouter":
             raise ExperimentError("%s: player allow_paid is for provider openrouter only" % where)
-        if provider == "openrouter":   # the rules of `playtrace play` (src/play.rs run) and players/langchain/play.py, refused here before anything is spent
+        if provider == "openrouter":   # the rules of `gruesight play` (src/play.rs run) and players/langchain/play.py, refused here before anything is spent
             if not model.endswith(":free") and not p.get("allow_paid"):
                 raise ExperimentError("%s: %s is not a `:free` model: set allow_paid = true to pay for it" % (where, model))
             if p.get("allow_paid") and model.endswith(":free"):
                 raise ExperimentError("%s: allow_paid is for paid (non-`:free`) models only; %s is already free" % (where, model))
             if p.get("allow_paid") and m["guards"]["session_ceiling_usd"] <= 0:
                 raise ExperimentError("%s: allow_paid needs guards.session_ceiling_usd > 0 (the cost cap passed to every session)" % where)
-    if c == "langchain":   # settings that only `playtrace play` carries out: refused, so that no run is recorded under a condition its player never had
+    if c == "langchain":   # settings that only `gruesight play` carries out: refused, so that no run is recorded under a condition its player never had
         for k, plain in (("told_placement", "help"), ("why", False)):
             if arm.get(k, m.get(k, plain)) != plain:
                 raise ExperimentError("%s: %s = %s is for connector rig only, not langchain" % (where, k, json.dumps(arm.get(k, m.get(k)))))
@@ -276,11 +276,11 @@ def _load(manifest):
             raise ExperimentError("[[%s]] ids must be unique plain identifiers: %s" % (kind, ids))
     check_players(m)
     gdir = os.path.realpath(os.path.join(mdir, m["game"]))
-    gcfg = os.path.join(gdir, "playtrace.toml")
+    gcfg = os.path.join(gdir, "gruesight.toml")
     try:
         runs = tomllib.load(open(gcfg, "rb")).get("runs_dir", "runs")
     except OSError:
-        raise ExperimentError("no playtrace.toml in the game dir %s" % gdir)
+        raise ExperimentError("no gruesight.toml in the game dir %s" % gdir)
     runs_dir = os.path.realpath(os.path.join(gdir, runs))
     roots = [mdir, runs_dir]
     res = lambda p, what: confine(p if os.path.isabs(p) else os.path.join(mdir, p), roots, what)
@@ -363,7 +363,7 @@ class Exp:
 
 
 def load(manifest, workspace=None):
-    """The validated experiment for a manifest file. `workspace` defaults to PLAYTRACE_WORKSPACE, read when first needed."""
+    """The validated experiment for a manifest file. `workspace` defaults to GRUESIGHT_WORKSPACE, read when first needed."""
     m, p = _load(manifest)
     return Exp(m, p, workspace)
 
@@ -474,7 +474,7 @@ def _test():
     try:
         G = T + "/game"
         os.makedirs(G + "/runs/ck")
-        open(G + "/playtrace.toml", "w").write('adapter = ["x"]\n')
+        open(G + "/gruesight.toml", "w").write('adapter = ["x"]\n')
         os.makedirs(T + "/st/arms")
         for n, body in (("read", 'preset = "read"\n'), ("learn", 'preset = "learn"\n')):
             open(T + "/st/arms/%s.toml" % n, "w").write(body)

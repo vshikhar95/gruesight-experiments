@@ -1,6 +1,6 @@
 """Helper of relay-child.sh (stdlib only): run players/codex/run-child.sh under a wall-clock limit and print ONE Claude-shaped result JSON.
 Model: the last `turn_context` line of the copied rollout-*.jsonl (payload.model, what Codex ran the turn with). Tokens: the usage of the last `turn.completed` in codex.jsonl (it is cumulative over a thread, resumes included).
-usage: relay_child.py PROMPT [--resume SID | --ask]; the two after-run calls record into PLAYTRACE_RECORD, report only their own tokens and exit 1 when they fail."""
+usage: relay_child.py PROMPT [--resume SID | --ask]; the two after-run calls record into GRUESIGHT_RECORD, report only their own tokens and exit 1 when they fail."""
 import glob
 import json
 import os
@@ -85,10 +85,10 @@ def result(out, rc, timed_out):
 
 
 def run(prompt, after=(), env=os.environ):
-    out = env["PLAYTRACE_RECORD"] if after else env["PLAYTRACE_RUN"] + "/cycle/codex"
+    out = env["GRUESIGHT_RECORD"] if after else env["GRUESIGHT_RUN"] + "/cycle/codex"
     before = glob.glob(out + "/rollout-*.jsonl")
-    wall = int(env["PLAYTRACE_WALL_SECS"])
-    p = subprocess.Popen(["bash", HERE + "/run-child.sh", out, env["PLAYTRACE_MODEL"], prompt, *after], stdout=sys.stderr, start_new_session=True)
+    wall = int(env["GRUESIGHT_WALL_SECS"])
+    p = subprocess.Popen(["bash", HERE + "/run-child.sh", out, env["GRUESIGHT_MODEL"], prompt, *after], stdout=sys.stderr, start_new_session=True)
     timed_out = False
     try:
         rc = p.wait(timeout=wall)

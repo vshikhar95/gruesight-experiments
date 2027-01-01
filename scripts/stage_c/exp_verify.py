@@ -145,7 +145,7 @@ def verify(exp, state, bin, timeout=60):
 
 
 def _verify(exp, state, bin, timeout, counts, notebook=None):
-    """Verdict for the experiment, from `state` = (rows, records_sha256, seal events, experiments row) of one `snapshot_state` call. `bin`: the playtrace binary that serves run-counts
+    """Verdict for the experiment, from `state` = (rows, records_sha256, seal events, experiments row) of one `snapshot_state` call. `bin`: the gruesight binary that serves run-counts
     (each call gets `timeout` seconds). `counts` is the run-counts call; the public `verify` passes the real one. Only exp_rehearsal imports this form (its simulated rows carry their own counts; a test greps the call sites). `notebook`
     (name, entries, sha) says why the database does not hold the notebook a writer started with, or None when it does. `complete` needs no blocking finding and no missing planned row."""
     rows, sha, events, exp_row = state

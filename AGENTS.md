@@ -1,8 +1,8 @@
 # AGENTS.md
 
 ## Boundary
-- This repository (`playtrace-experiments`) owns multi-run study designs, the experiment runner (`scripts/stage_c/`), isolated player launchers (`players/`), published reports (`reports/`), and `$PLAYTRACE_WORKSPACE/experiments.db` (`schema/experiments.sql`).
-- Interact with core `playtrace` strictly through its CLI and `--json` outputs (`config check`, `run-counts`, `version`, `workspace init`, `export`, etc.). Never open `playtrace.db` directly or scrape core Rust source files.
+- This repository (`gruesight-experiments`) owns multi-run study designs, the experiment runner (`scripts/stage_c/`), isolated player launchers (`players/`), published reports (`reports/`), and `$GRUESIGHT_WORKSPACE/experiments.db` (`schema/experiments.sql`).
+- Interact with core `gruesight` strictly through its CLI and `--json` outputs (`config check`, `run-counts`, `version`, `workspace init`, `export`, etc.). Never open `gruesight.db` directly or scrape core Rust source files.
 
 ## Scientific integrity & immutability
 - Do not edit published study artifacts (`reports/*/`), committed preregistrations (`docs/*-prereg.md`), or committed freeze/rehearsal/plumbing records (`freeze.json`, `rehearsal.json`, `plumbing.json`) unless explicitly asked to publish a dated erratum or correction.
@@ -12,7 +12,7 @@
 ## Tests
 - `make test-python` — Python unit/layer suite (`uv run pytest -q -n auto`).
 - `make test-langchain` — LangChain player suite against a scripted mock server (`players/langchain/`, requires `make langchain`).
-- `make test-relay` — End-to-end relay test against the mock adapter (requires `PLAYTRACE_BIN`).
+- `make test-relay` — End-to-end relay test against the mock adapter (requires `GRUESIGHT_BIN`).
 - `make test-quickstart` — End-to-end scripted quickstart + HTML comparison report.
 - `make test-mlflow` — Optional MLflow exporter suite (`uv run --group mlflow`).
 

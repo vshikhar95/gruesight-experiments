@@ -5,7 +5,7 @@
   dungeons.py run GAME OUT --player claude --model haiku --seeds 500-503                       Claude Code, signed in on this machine
   dungeons.py run GAME OUT --player decide --policy nemotron-turns --seeds 500-503                   a decision model, one key at a time
   dungeons.py run GAME OUT --player script --seeds 500-503                                     no model: presses the game's auto-explore and travel keys
-  dungeons.py person GAME OUT RUN --try 1                                                      a game recorded by adapters/brogue/playtrace/record.py
+  dungeons.py person GAME OUT RUN --try 1                                                      a game recorded by adapters/brogue/gruesight/record.py
   dungeons.py score OUT
   dungeons.py review GAME OUT DEST                                                             everything a playtest reviewer needs, copied to DEST
 
@@ -49,12 +49,12 @@ ENDS = {"goal_reached": "reached", "lost": "died", "tick_budget": "out of keys"}
 def builtin(a, run):
     (run / "rules.txt").write_text(RULES)
     paid = ["--allow-paid", "--max-cost-usd", str(a.max_game_usd)] if a.max_game_usd else []
-    return [a.playtrace, "play", "--run", run, "--game", a.game, "--provider", a.provider, "--model", a.model, "--system", run / "rules.txt", "--prompt", "Play now.",
+    return [a.gruesight, "play", "--run", run, "--game", a.game, "--provider", a.provider, "--model", a.model, "--system", run / "rules.txt", "--prompt", "Play now.",
             "--max-acts", str(KEYS), "--max-turns", str(3 * KEYS), *(["--base-url", a.base_url] if a.base_url else []), *(["--host", a.host] if a.host else []), *paid], {}
 
 
 def claude(a, run):
-    env = {"PLAYTRACE_BIN": a.playtrace, "PLAYTRACE_ROLE": "player", "PLAYTRACE_RUN": str(run), "PLAYTRACE_GAME": str(a.game), "PLAYTRACE_MODEL": a.model}
+    env = {"GRUESIGHT_BIN": a.gruesight, "GRUESIGHT_ROLE": "player", "GRUESIGHT_RUN": str(run), "GRUESIGHT_GAME": str(a.game), "GRUESIGHT_MODEL": a.model}
     return [HERE.parents[1] / "players/claude-mcp/run-child.sh", str(3 * KEYS), RULES, "--output-format", "stream-json", "--verbose"], env
 
 
@@ -63,7 +63,7 @@ def decide(a, run):
     plugins = run / "plugins.toml"
     plugins.write_text((HERE.parents[1] / "plugins/players.toml").read_text().replace('"systemone_policy.py"', json.dumps(str(HERE.parents[1] / "plugins/systemone_policy.py")))
                        + f"\n[planners.fixed]\ncmd = {goal}\n")
-    return [a.playtrace, "autoplay", run, "--game", a.game, "--policy", a.policy, "--planner", "fixed", "--planner-on", "scene", "--planner-every", "0", "--plugins", plugins,
+    return [a.gruesight, "autoplay", run, "--game", a.game, "--policy", a.policy, "--planner", "fixed", "--planner-on", "scene", "--planner-every", "0", "--plugins", plugins,
             "--action-space", "combos", "--combo", "1", "--interval", "1", "--reaction", "0", "--max-time", str(KEYS)], {}
 
 
@@ -108,19 +108,19 @@ def play(a, seed):
     """One game: its row, or None if the player failed before the game was decided (it is then played again on the next call)."""
     cfg = a.out / f"{a.player}.toml"
     cfg.write_text(CONFIG)
-    new = subprocess.run([a.playtrace, "new", a.game, "--seed", str(seed), "--config", cfg], capture_output=True, text=True, check=True)
+    new = subprocess.run([a.gruesight, "new", a.game, "--seed", str(seed), "--config", cfg], capture_output=True, text=True, check=True)
     run, began = pathlib.Path(re.match(r"run (.+)", new.stdout)[1]).resolve(), time.time()
     if a.player == "script":
         keys = script_keys(a.game, seed)
         for i in range(0, len(keys), 500):  # one action holds at most 600 ticks
-            subprocess.run([a.playtrace, "act", run, "--game", a.game, "; ".join(holds(keys[i:i + 500]))], capture_output=True, text=True, check=True)
+            subprocess.run([a.gruesight, "act", run, "--game", a.game, "; ".join(holds(keys[i:i + 500]))], capture_output=True, text=True, check=True)
         code, err = 0, ""
     else:
         cmd, env = {"builtin": builtin, "claude": claude, "decide": decide}[a.player](a, run)
         with (run / ("claude-output.jsonl" if a.player == "claude" else "player-output.txt")).open("w") as out:
             p = subprocess.run([str(x) for x in cmd], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.PIPE, text=True, env={**os.environ, **env})
         code, err = p.returncode, p.stderr
-        subprocess.run([a.playtrace, "daemon", "stop", run], capture_output=True)
+        subprocess.run([a.gruesight, "daemon", "stop", run], capture_output=True)
     row = {"player": a.name, "seed": seed, **outcome(c.read(run / "trace.jsonl")), **spent(run), "seconds": round(time.time() - began), "run": str(run)}
     if row["end"] == "unfinished":
         print(a.name, seed, f"stopped early (code {code}):", err.strip()[-300:], "run", run, flush=True)
@@ -322,7 +322,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     s = p.add_subparsers(dest="cmd", required=True)
     q = s.add_parser("run"); q.add_argument("game", type=pathlib.Path); q.add_argument("out", type=pathlib.Path); q.add_argument("--player", choices=("builtin", "claude", "decide", "script"), required=True)
-    q.add_argument("--seeds", type=seeds, required=True, help="500,502 or 500-503"); q.add_argument("--name", help="the name in the results (default: the model)"); q.add_argument("--model"); q.add_argument("--playtrace", default="playtrace")
+    q.add_argument("--seeds", type=seeds, required=True, help="500,502 or 500-503"); q.add_argument("--name", help="the name in the results (default: the model)"); q.add_argument("--model"); q.add_argument("--gruesight", default="gruesight")
     q.add_argument("--provider", choices=("local", "openrouter"), default="openrouter"); q.add_argument("--base-url"); q.add_argument("--host", help="OpenRouter: the one host to use"); q.add_argument("--policy", default="nemotron-turns", help="decide: a policy of plugins/players.toml")
     q.add_argument("--max-usd", type=float, help="paid models: the most this player's games may cost together"); q.add_argument("--max-game-usd", type=float, help="paid models: the most one game may cost"); q.add_argument("--workers", type=int, default=1)
     q = s.add_parser("person"); q.add_argument("game", type=pathlib.Path); q.add_argument("out", type=pathlib.Path); q.add_argument("run", type=pathlib.Path); q.add_argument("--try", type=int, required=True, help="1 if they had never played this dungeon")

@@ -4,7 +4,7 @@
   spire.py run GAME OUT --player builtin --model M --provider openrouter --seeds 500-503   resumes: finished games are kept
   spire.py run GAME OUT --player claude --model haiku --seeds 500-503                      Claude Code, signed in on this machine
   spire.py run GAME OUT --player script --seeds 500-503                                    no model: a few fixed rules
-  spire.py person GAME OUT RUN --try 1 --seed N                                            a game recorded by adapters/slaytheweb/playtrace/record.py
+  spire.py person GAME OUT RUN --try 1 --seed N                                            a game recorded by adapters/slaytheweb/gruesight/record.py
   spire.py score OUT
   spire.py review GAME OUT DEST                                                            everything a playtest reviewer needs, copied to DEST
 
@@ -35,7 +35,7 @@ class Game:
     """The adapter, spoken to directly: for the player without a model and for the review."""
 
     def __init__(self, folder, seed):
-        self.p = subprocess.Popen(["sh", str(pathlib.Path(folder) / "playtrace/run.sh")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.p = subprocess.Popen(["sh", str(pathlib.Path(folder) / "gruesight/run.sh")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.n = 0
         self.call(op="hello")
         self.call(op="reset", seed=seed, start="default", settings={})

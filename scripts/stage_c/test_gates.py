@@ -219,13 +219,13 @@ def test_the_model_a_row_records_is_checked_against_the_guard(vw):
 
 
 def test_run_counts_gets_the_experiments_workspace_not_the_callers(tmp_path, monkeypatch):
-    """The binary's environment names the experiment's workspace explicitly; the caller's PLAYTRACE_WORKSPACE (here another one) never reaches it."""
+    """The binary's environment names the experiment's workspace explicitly; the caller's GRUESIGHT_WORKSPACE (here another one) never reaches it."""
     import exp_runstore
     seen = tmp_path / "seen"
-    b = tmp_path / "playtrace"
-    b.write_text('#!/bin/sh\nprintf "%s" "$PLAYTRACE_WORKSPACE" > ' + str(seen) + '\n[ "$1" = schema-sha ] && { echo ' + "ab" * 32 + '; exit 0; }\necho \'' + json.dumps(counts_for(1)) + "'\n")
+    b = tmp_path / "gruesight"
+    b.write_text('#!/bin/sh\nprintf "%s" "$GRUESIGHT_WORKSPACE" > ' + str(seen) + '\n[ "$1" = schema-sha ] && { echo ' + "ab" * 32 + '; exit 0; }\necho \'' + json.dumps(counts_for(1)) + "'\n")
     b.chmod(0o755)
-    monkeypatch.setenv("PLAYTRACE_WORKSPACE", str(tmp_path / "the-callers"))
+    monkeypatch.setenv("GRUESIGHT_WORKSPACE", str(tmp_path / "the-callers"))
     assert exp_runstore.run_counts(b, run_id(1), workspace=tmp_path / "the-experiments")["steps"] == 40
     assert seen.read_text() == str(tmp_path / "the-experiments")
     exp_runstore.schema_sha(b, workspace=tmp_path / "other")
@@ -355,12 +355,12 @@ def test_verify_cli(vw, tmp_path, fake_bin, monkeypatch):
     exp, rows, bin = vw
     for r in rows:
         exp_ledger.insert_row(exp, r)
-    env = dict(os.environ, PLAYTRACE_BIN=str(bin))
+    env = dict(os.environ, GRUESIGHT_BIN=str(bin))
     me = os.path.join(os.path.dirname(__file__), "experiment.py")
     run = lambda: subprocess.run([sys.executable, "-I", me, "verify", exp.manifest_path], capture_output=True, text=True, env=env)
     p = run()
     assert p.returncode == 0 and json.loads(p.stdout)["verdict"] == "complete", p.stderr
-    env["PLAYTRACE_BIN"] = str(bin.parent / "nope")
+    env["GRUESIGHT_BIN"] = str(bin.parent / "nope")
     p = run()
     assert p.returncode == 1 and json.loads(p.stdout)["verdict"] == "incomplete"
 
@@ -487,7 +487,7 @@ def fill(exp, rows):
 
 
 def cli(exp, bin, *args):
-    env = dict(os.environ, PLAYTRACE_BIN=str(bin))
+    env = dict(os.environ, GRUESIGHT_BIN=str(bin))
     return subprocess.run([sys.executable, "-I", ME, *args[:1], exp.manifest_path, *args[1:]], capture_output=True, text=True, env=env)
 
 
@@ -558,7 +558,7 @@ def test_finish_is_idempotent_and_unseal_reopens(vw):
     with pytest.raises(ExperimentError, match="reason"):
         exp_finish.unseal(exp, "  ", bin)
     # the CLI
-    p = subprocess.run([sys.executable, "-I", ME, "unseal", exp.manifest_path, "--reason", "again"], capture_output=True, text=True, env=dict(os.environ, PLAYTRACE_BIN=str(bin)))
+    p = subprocess.run([sys.executable, "-I", ME, "unseal", exp.manifest_path, "--reason", "again"], capture_output=True, text=True, env=dict(os.environ, GRUESIGHT_BIN=str(bin)))
     assert p.returncode == 0 and status(exp)["sealed"] is False and status(exp)["seal_events"][-1]["reason"] == "again", p.stderr
 
 
@@ -854,7 +854,7 @@ def test_the_launcher_passes_the_manifests_model_or_the_gate_refuses(exp, monkey
     launcher.chmod(0o755)
     monkeypatch.setattr(exp_gates, "REPO_ROOT", str(root))
     got = exp_gates.launch_problems(exp)
-    assert any("does not pass --model haiku for a player" in p for p in got) and any("a writer call" in p for p in got) and any("no PLAYTRACE_MODEL" in p for p in got), got
+    assert any("does not pass --model haiku for a player" in p for p in got) and any("a writer call" in p for p in got) and any("no GRUESIGHT_MODEL" in p for p in got), got
     launcher.write_text("#!/bin/sh\nexec claude -p \"$2\" --model wrong\n")
     assert any("does not pass --model haiku" in p for p in exp_gates.launch_problems(exp))
     launcher.unlink()
@@ -875,7 +875,7 @@ def test_one_reader(vw, tmp_path):
     exp, rows, bin = vw
     sealed_world(exp, rows, bin)
     exp.close()
-    ws = os.environ["PLAYTRACE_WORKSPACE"]
+    ws = os.environ["GRUESIGHT_WORKSPACE"]
     other = tmp_path / "other.db"
     other.write_bytes(b"")
     (tmp_path / "ledger.jsonl").write_text("{}\n")
@@ -933,14 +933,14 @@ def refused(f, *a):
         return True
     return False
 assert refused(open, os.path.join(%(tmp)r, "ledger.jsonl"))
-assert refused(open, os.path.join(%(tmp)r, "repo", "game", "playtrace.toml"))
+assert refused(open, os.path.join(%(tmp)r, "repo", "game", "gruesight.toml"))
 assert refused(sqlite3.connect, %(other)r)
 assert refused(sqlite3.connect, DB)   # the workspace database, but not through snapshot
 assert refused(exp_ledger.rows, exp, True)
 assert refused(subprocess.run, ["/usr/bin/true"])
 print("ok", R["records_sha256"])
 ''' % {"stage": STAGE, "manifest": exp.manifest_path, "ws": ws, "bin": str(bin), "tmp": str(tmp_path), "other": str(other)})
-    p = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, env=dict(os.environ, PLAYTRACE_BIN=str(bin)))
+    p = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, env=dict(os.environ, GRUESIGHT_BIN=str(bin)))
     assert p.returncode == 0 and p.stdout.startswith("ok "), p.stdout + p.stderr
     # and the grep: no file but the legacy reader (exp_ledger.rows) and the finished experiments' own tools mentions the old ledger file
     from test_relay_lib import LEGACY_TOOLS
@@ -994,7 +994,7 @@ def test_freeze_writes_a_record_the_gate_accepts(fz):
     assert str(fz.root) not in path.read_text(), "no absolute path in the record"
     assert (record["claims"], record["plan_sha256"], record["prereg"]) == ({"plan-built": ["post", "pre"]}, exp_ledger.plan_sha256(fz.exp.plan_rows()), "st/prereg.md")
     assert {"repo:scripts/stage_c/a.py", "repo:note-methods/m.toml", "repo:players/claude/p.txt", "repo:players/claude-mcp/run-child.sh", "repo:schema/experiments.sql", "repo:st/fz.toml",
-            "repo:st/prereg.md", "repo:st/prereg_checks.py", "repo:st/rehearsal.json", "repo:st/plumbing.json", "repo:st/base-rate.json", "repo:st/arms/read.toml", "repo:st/arms/learn.toml", "experiment:bin/playtrace", "binary-schema-sha",
+            "repo:st/prereg.md", "repo:st/prereg_checks.py", "repo:st/rehearsal.json", "repo:st/plumbing.json", "repo:st/base-rate.json", "repo:st/arms/read.toml", "repo:st/arms/learn.toml", "experiment:bin/gruesight", "binary-schema-sha",
             "checkpoint:L"} == set(record["pins"])
     assert record["pins"]["checkpoint:L"] == {"what": "checkpoint", "root": "run", "path": CK_ID, "sha256": "%064x" % 0}
     assert fz.gate() == []
@@ -1102,7 +1102,7 @@ def test_gate_refuses_changed_pin(fz):
     shutil.copy(fz.bin, fz.bin.parent / "other")
     (fz.bin.parent / "other").write_text((fz.bin.parent / "other").read_text() + "# changed\n")
     reasons = exp_gates.gate(fz.exp, fz.bin.parent / "other")
-    assert [r for r in reasons if r.startswith("pin ")] == ["pin experiment:bin/playtrace changed (frozen %s, now %s)" % (
+    assert [r for r in reasons if r.startswith("pin ")] == ["pin experiment:bin/gruesight changed (frozen %s, now %s)" % (
         exp_gates._sha(fz.bin)[:12], exp_gates._sha(fz.bin.parent / "other")[:12])]
     (fz.bin.parent / ("%s.json" % CK_ID)).write_text(json.dumps(dict(counts_for(0), run_sha256="%064x" % 9)))
     assert any(r.startswith("pin checkpoint:L changed") for r in fz.gate())
@@ -1114,12 +1114,12 @@ def test_gate_pins_the_experiments_own_binary(fz):
     pinned.parent.mkdir(parents=True)
     shutil.copy(fz.bin, pinned)
     record, _ = fz.freeze()
-    assert record["pins"]["experiment:bin/playtrace"]["sha256"] == exp_gates._sha(pinned) and fz.gate() == []
+    assert record["pins"]["experiment:bin/gruesight"]["sha256"] == exp_gates._sha(pinned) and fz.gate() == []
     other = fz.bin.parent / "other"
     other.write_text(fz.bin.read_text() + "# other\n")
     assert any("not the experiment's pinned binary" in r for r in exp_gates.gate(fz.exp, other))
     pinned.write_text(pinned.read_text() + "# edited\n")
-    assert any(r.startswith("pin experiment:bin/playtrace changed") for r in exp_gates.gate(fz.exp, pinned))
+    assert any(r.startswith("pin experiment:bin/gruesight changed") for r in exp_gates.gate(fz.exp, pinned))
 
 
 def test_gate_refuses_a_binary_whose_schema_is_not_the_files(fz):
@@ -1378,7 +1378,7 @@ def test_checkpoint_run_id_comes_from_run_id_file(fz):
     record, _ = fz.freeze()
     assert record["pins"]["checkpoint:L"]["path"] == CK_ID
     (ck / "run.id").unlink()
-    assert any("no run.id" in r and "playtrace import" in r for r in fz.gate())
+    assert any("no run.id" in r and "gruesight import" in r for r in fz.gate())
     (ck / "run.id").write_text("not-an-id\n")
     assert any("run.id is not one line of 32 hex" in r for r in fz.gate())
     (ck / "run.id").write_text(CK_ID + "\n")

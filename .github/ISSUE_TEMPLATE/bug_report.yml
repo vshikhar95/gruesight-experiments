@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting an issue! We currently accept issues only (no external pull requests — see `CONTRIBUTING.md`).
-        For core `playtrace` binary or game adapter issues, please use [vshikhar95/playtrace](https://github.com/vshikhar95/playtrace/issues).
+        For core `gruesight` binary or game adapter issues, please use [vshikhar95/gruesight](https://github.com/vshikhar95/gruesight/issues).
   - type: textarea
     id: summary
     attributes:
@@ -26,8 +26,8 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, `playtrace version --json`, connector/provider, and `playtrace-experiments` commit.
-      placeholder: "macOS 15 arm64, playtrace 0.1.0, rig / openrouter"
+      description: OS, `gruesight version --json`, connector/provider, and `gruesight-experiments` commit.
+      placeholder: "macOS 15 arm64, gruesight 0.1.0, rig / openrouter"
     validations:
       required: true
   - type: textarea

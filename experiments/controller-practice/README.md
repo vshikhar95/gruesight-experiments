@@ -6,18 +6,18 @@ Measured results and replay archive (not published)
 
 ## Run it
 
-From a clean checkout, with `playtrace` built, Python 3.11+ and Node 18+ installed, run the following. Pick a fresh output directory for each experiment.
+From a clean checkout, with `gruesight` built, Python 3.11+ and Node 18+ installed, run the following. Pick a fresh output directory for each experiment.
 
 ```sh
 python3 experiments/controller-practice/practice.py \
-  --playtrace /path/to/playtrace --out /tmp/practice-offline
+  --gruesight /path/to/gruesight --out /tmp/practice-offline
 ```
 
 The offline proposer learns a jump trigger from the observed distance to water immediately before falls. To have a pretrained planner propose the update and drive the final transfer attempt, use an installed Ollama model that supports structured JSON. Supply its exact local tag.
 
 ```sh
 python3 experiments/controller-practice/practice.py \
-  --playtrace target/release/playtrace --out target/practice-local \
+  --gruesight target/release/gruesight --out target/practice-local \
   --proposer experiments/controller-practice/ollama_proposer.py \
   --transfer-planner experiments/controller-practice/ollama_proposer.py \
   --model qwen3-coder:30b
@@ -32,7 +32,7 @@ To continue practice, add `--previous target/practice-offline` and use a new `--
 - `freeze.json` and `plan.toml` identify the binary, Python runtime, plugin sources, observation channels, notebook condition, level families, seeds and budgets. The runner copies both player programs into the experiment. Each row records the pinned game commit, parent checkpoint hash, controller version and the tick at which the version began controlling the fork.
 - `training.json` has the observed screen, planner goal, previous holds, applied buttons and engine outcomes for training-fork decisions. `proposal.json` cites evidence and identifies the source of supervision. `baseline.json` and `candidate.json` preserve both controller versions.
 - `promotion.json` is written before opening test checkpoints. Promotion requires more broad-goal validation wins and no paired regression under either goal style. When validation rejects a change, subsequent deployment uses the previous version.
-- `results.json` collects replay-verified scores for each named fork. The fork directories retain inputs, hashes, events and planner and executor configuration. Use `playtrace score RUN --game sdk/js --goal lit --progress collected --budget-ticks 40` to recheck a row, and `playtrace project RUN gameplay --game sdk/js` to inspect play.
+- `results.json` collects replay-verified scores for each named fork. The fork directories retain inputs, hashes, events and planner and executor configuration. Use `gruesight score RUN --game sdk/js --goal lit --progress collected --budget-ticks 40` to recheck a row, and `gruesight project RUN gameplay --game sdk/js` to inspect play.
 
 The reference controller knows how to move toward either of two visible waypoints. It starts with zero jump anticipation. The fine planner specifies the buttons on each decision and asks to review one tick later. The broad planner chooses a waypoint and revises it when the visible objective changes. Both use the same eight decisions per game second. A controller instruction is one requested button hold in the fine planner's output. A waypoint has zero such instructions. This operational definition belongs to this experiment.
 

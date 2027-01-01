@@ -1,1 +1,1 @@
-{"mcpServers":{"playtrace":{"command":"${PLAYTRACE_BIN:-playtrace}","args":["mcp"]}}}
+{"mcpServers":{"gruesight":{"command":"${GRUESIGHT_BIN:-gruesight}","args":["mcp"]}}}

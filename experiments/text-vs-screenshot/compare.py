@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does our text show a player as much as the game's own screen? Frozen Brogue positions, one model, three views. See README.md.
 
-  compare.py positions GAME OUT [--n 100] [--first 0]  make the positions (GAME: `playtrace adapter fetch brogue`)
+  compare.py positions GAME OUT [--n 100] [--first 0]  make the positions (GAME: `gruesight adapter fetch brogue`)
   compare.py ask OUT --provider P --model M          ask a free model about them (resumes where it stopped)
   compare.py score OUT --model M                     score the answers
 
@@ -18,7 +18,7 @@ MARGIN = 10  # points; fixed in README.md before the first model call
 # ---- the game ----
 class Game:
     def __init__(self, folder, seed):
-        self.p = subprocess.Popen(["sh", str(pathlib.Path(folder) / "playtrace/run.sh")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen(["sh", str(pathlib.Path(folder) / "gruesight/run.sh")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.n = self.tick = 0
         self.call(op="hello")
         self.call(op="reset", seed=seed, start="new", settings={})

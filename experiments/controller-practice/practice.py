@@ -1,4 +1,4 @@
-"""Paired planner-guided controller practice. Python 3.11+, local files and the playtrace CLI."""
+"""Paired planner-guided controller practice. Python 3.11+, local files and the gruesight CLI."""
 import argparse
 import hashlib
 import json
@@ -46,10 +46,10 @@ class Practice:
         self.p = tomllib.loads(src.read_text())
         splits(self.p)
         self.game = (args.game or src.parent / self.p["game"]).resolve()
-        self.bin = Path(shutil.which(args.playtrace) or args.playtrace).resolve(strict=True)
+        self.bin = Path(shutil.which(args.gruesight) or args.gruesight).resolve(strict=True)
         self.out = args.out.resolve()
         self.out.mkdir(parents=True, exist_ok=False)
-        self.env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "PLAYTRACE_CACHE") if k in os.environ}
+        self.env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "GRUESIGHT_CACHE") if k in os.environ}
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
         self.plugin = self.out / "player.py"
         self.proposer = self.out / "proposer.py"
@@ -60,10 +60,10 @@ class Practice:
         shutil.copyfile(src.parent / self.p["plugin"], self.plugin)
         shutil.copyfile(args.proposer or src.parent / self.p["proposer"], self.proposer)
         if args.model:
-            self.env["PLAYTRACE_PRACTICE_MODEL"] = args.model
+            self.env["GRUESIGHT_PRACTICE_MODEL"] = args.model
         self.parents = {}
         self.rows = []
-        self.freeze = {"schema": "playtrace.practice/1", "plan_sha256": digest(src), "player_sha256": digest(self.plugin),
+        self.freeze = {"schema": "gruesight.practice/1", "plan_sha256": digest(src), "player_sha256": digest(self.plugin),
                        "proposer_sha256": digest(self.proposer), "binary_sha256": digest(self.bin),
                        "python": sys.version, "runtime": platform.platform(), "observation": "blind/strict, facts=none",
                        "notebook": "off", "reaction_ticks": 0, "proposer_model": args.model,
@@ -101,7 +101,7 @@ class Practice:
     def pt(self, *argv):
         result = subprocess.run([self.bin, *map(str, argv)], env=self.env, capture_output=True, text=True)
         if result.returncode:
-            raise RuntimeError(f"playtrace {argv[0]} failed: {result.stderr[-1800:]}")
+            raise RuntimeError(f"gruesight {argv[0]} failed: {result.stderr[-1800:]}")
         return result.stdout
 
     def version(self, name, parameters):
@@ -139,7 +139,7 @@ class Practice:
         version_id = hashlib.sha256((digest(self.plugin) + ":" + digest(version)).encode()).hexdigest()
         config = run / "pair.toml"
         planner = self.transfer_planner if split == "transfer" and self.transfer_planner else self.plugin
-        planner_id = self.env.get("PLAYTRACE_PRACTICE_MODEL") if planner == self.transfer_planner else None
+        planner_id = self.env.get("GRUESIGHT_PRACTICE_MODEL") if planner == self.transfer_planner else None
         roles = [("policies.executor", self.plugin, ["policy", str(version)], version_id),
                  ("planners.guide", planner, [style], planner_id or digest(planner))]
         config.write_text("".join(f"[{role}]\ncmd = {json.dumps([sys.executable, str(script), *params])}\n"
@@ -213,7 +213,7 @@ if __name__ == "__main__":
     parser.add_argument("--plan", type=Path, default=HERE / "plan.toml")
     parser.add_argument("--previous", type=Path, help="start a new practice round from the previous promotion")
     parser.add_argument("--game", type=Path)
-    parser.add_argument("--playtrace", default="playtrace")
+    parser.add_argument("--gruesight", default="gruesight")
     parser.add_argument("--out", type=Path, required=True, help="new directory for the frozen plan, forked runs and scores")
     parser.add_argument("--proposer", type=Path, help="override the plan's update plugin")
     parser.add_argument("--model", help="model name passed to the update plugin")
