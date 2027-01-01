@@ -35,7 +35,7 @@ The system prompt of `gruesight prompt --transport mcp`, then the server's own i
 - `history_steps = N` sends only the last N rounds. `why` and `told_placement` are not supported, and a manifest that sets them is refused.
 - A busy provider (408, 409, 429, 5xx, a lost connection, an error inside a reply) is tried again up to 9 times, waiting 2 seconds at first and at most 2 minutes. Tool calls are never retried.
 - The model reported is the one the provider names in its replies. If it names none, the relay stops with `unknown_model`.
-- Cost: provider-reported JSON body `usage.cost` for `openrouter` and `openai-chat` (stopping with `cost_unknown` when missing under a cap), and 0 for `local` and NVIDIA's rate-limited trial service. `--max-tokens` caps tokens per invocation on every provider (stopping with `tokens_unknown` if usage is omitted).
+- Cost: provider-reported JSON body `usage.cost` for `openrouter` and `openai-chat` (stopping with `cost_unknown` when missing under a cap), and 0 for `local` and NVIDIA's rate-limited trial service. `--max-tokens` caps tokens per invocation on every provider (stopping with `tokens_unknown` if usage is omitted). For `openai-chat` with a token cap a reply may omit its cost: `total_cost_usd` is then what was reported, still capped in dollars, and `cost_reported` says whether every request reported one.
 - LangSmith, LangChain's tracing service, is switched off.
 
 ## Files

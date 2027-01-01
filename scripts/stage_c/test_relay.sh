@@ -805,6 +805,24 @@ rows = [json.loads(l) for l in open(sys.argv[1])]
 assert len(rows) == 1 and (rows[0]["status"], rows[0]["connector"], rows[0]["provider"], rows[0]["cost_basis"], rows[0]["cost"]) == ("ok", "rig", "openai-chat", "unreported", 0), rows
 EOF
 ! grep -rq compat-secret-value "$T/out.log" "$(EXPDIR oc)/relay.log" "$T/rows.jsonl" || fail "openai-chat key was logged"
+# the same, but the server reports a cost for every request: it is recorded, and the dollar ceiling (0.20) stops the session at it, in both players
+"$PY" -I -c 'import json,sys;s=json.load(open(sys.argv[1]));[r.update(cost=0.15) for r in s];json.dump(s,open(sys.argv[2],"w"))' "$T/model18.json" "$T/model18c.json"
+for who in rig langchain; do
+  [ "$who" = rig ] || [ -x "$HERE/.venv-langchain/bin/python" ] || { echo "test_relay: case 18 langchain SKIPPED: no .venv-langchain (make langchain)"; continue; }
+  "$PY" -I "$HERE/players/langchain/fake_model.py" "$T/model18c.json" "$T/model18c-$who.log" > "$T/model18c-$who.port" & MODELPID3=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$T/model18c-$who.port" ] && break; sleep 0.5; done
+  ctl; mkone "oc-$who"
+  "$PY" -I -c 'import sys;p=sys.argv[1];t=open(p).read();open(p,"w").write(t.replace("[guards]", sys.argv[2]+"[guards]", 1))' "$ST/experiment.toml" \
+    "$(printf '[player]\nconnector = "%s"\nprovider = "openai-chat"\nmodel = "scripted"\nbase_url = "http://127.0.0.1:%s/v1"\napi_key_env = "FAKE_COMPAT_KEY"\nmax_tokens = 50000\n' "$who" "$(cat "$T/model18c-$who.port")")
+"
+  RELAY_CHILD= FAKE_COMPAT_KEY=compat-secret-value relay; RC=$?; snap; kill "$MODELPID3"; wait "$MODELPID3" 2> /dev/null
+  [ "$RC" = 4 ] || fail "$who openai-chat over the ceiling: rc=$RC $(cat "$T/out.log")"
+  pyc "$T/rows.jsonl" <<'EOF' || fail "$who openai-chat reported-cost rows: $(cat "$T/rows.jsonl")"
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1])]
+assert len(rows) == 1 and (rows[0]["cost_basis"], rows[0]["cost"]) == ("reported", 0.3), rows
+EOF
+done
 echo "test_relay: case 18 ok"
 fi
 

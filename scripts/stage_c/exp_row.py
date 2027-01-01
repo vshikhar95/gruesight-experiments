@@ -16,6 +16,7 @@ SETTING_FIELDS = ("budget_shown", "claims_told", "note_limit", "turn_cap", "step
 DEFAULT_STEP_DEADLINE_SECS, DEFAULT_REBUILD_SECS = 300, 600   # src/settings.rs: not on the run row, so the plan's value or these (test_cross_language_constants)
 DERIVED = PLAN_FIELDS + COUNT_FIELDS + PLAYER_FIELDS + SETTING_FIELDS + ("freeze_sha", "exploratory", "plumbing")   # the last three come from the experiment: the freeze record and the manifest
 CALLER = {k: v for k, v in exp_ledger.FIELDS.items() if k not in DERIVED}   # name -> kind
+CALLER["cost_reported"] = exp_ledger._B   # not stored: every request of a token-capped openai-chat session reported its cost, so its `cost_basis` is `reported`
 CALLER["plan_idx"] = "int"   # the plan row this run plays; `idx` (default: the same) is its ledger row number, which differs for a second try or a replacement
 
 
@@ -45,7 +46,9 @@ def build_row(exp, given, bin):
     row.update({k: plan[pi][k] for k in PLAN_FIELDS if plan[pi].get(k) is not None})
     import experiment   # the loader imports this module
     p = experiment.player_of(exp, plan[pi]["arm"])
-    row.update(connector=p["connector"], provider=p["provider"], player_model=p["model"], cost_basis=p["cost_basis"])
+    complete = row.pop("cost_reported", False)
+    basis = "reported" if complete and p["cost_basis"] == "unreported" else p["cost_basis"]
+    row.update(connector=p["connector"], provider=p["provider"], player_model=p["model"], cost_basis=basis)
     try:   # the preset the run's config names (the plan row's `config`, relative to the manifest)
         with open(os.path.join(os.path.dirname(exp.manifest_path), plan[pi]["config"]), "rb") as f:
             preset = tomllib.load(f).get("preset")

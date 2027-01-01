@@ -5,7 +5,7 @@
 # or probe asks for after a run: they record into GRUESIGHT_RECORD (<run>/cycle/note or probe), and exit 1 when the call failed. A player's own launch always exits 0.
 # env: GRUESIGHT_BIN, GRUESIGHT_RUN (+ the binding play reads itself: GRUESIGHT_GAME, ROLE, NOTEBOOK, MEMORY_WRITE, ...), GRUESIGHT_MODEL,
 #      GRUESIGHT_PROVIDER (openrouter|nvidia|openai-chat|local), GRUESIGHT_BASE_URL (optional), GRUESIGHT_MAX_COST_USD, GRUESIGHT_ALLOW_PAID (1 or empty),
-#      GRUESIGHT_API_KEY_ENV (optional uppercase env var name), GRUESIGHT_MAX_TOKENS (optional positive int; for openai-chat switches from dollar cap to token cap),
+#      GRUESIGHT_API_KEY_ENV (optional uppercase env var name), GRUESIGHT_MAX_TOKENS (optional positive int; for openai-chat lets a reply omit its cost; reported cost is still capped in dollars),
 #      GRUESIGHT_KEY_ENV=<UPPERCASE_VAR> + GRUESIGHT_KEY_FD=<fd> (the key's value is read from that fd, exported for play, never echoed or logged;
 #      an already-exported key still works for direct use).
 set -u
@@ -72,8 +72,9 @@ BEFORE=$(python3 -I "$HERE/result.py" count "$RUN"); RC=1
 emit() { python3 -I "$HERE/result.py" result "$RUN" "$GRUESIGHT_PROVIDER" "$RC" "$BEFORE" "$OUT/play.out"; rm -rf "$CWD"; }
 trap emit EXIT
 ARGS=(play --provider "$GRUESIGHT_PROVIDER" --model "$GRUESIGHT_MODEL" --max-turns "$TURNS" --max-acts "$(python3 -I "$HERE/result.py" budget "$RUN")")
-TOKEN_ONLY=0; [ "$GRUESIGHT_PROVIDER" = openai-chat ] && [ -n "${GRUESIGHT_MAX_TOKENS:-}" ] && TOKEN_ONLY=1
-[ "$GRUESIGHT_PROVIDER" = nvidia ] || [ "$TOKEN_ONLY" = 1 ] || ARGS+=(--max-cost-usd "$GRUESIGHT_MAX_COST_USD")
+[ "$GRUESIGHT_PROVIDER" = nvidia ] || ARGS+=(--max-cost-usd "$GRUESIGHT_MAX_COST_USD")
+# openai-chat with a token cap: a reply with no cost does not stop play, and the dollar cap still holds for what is reported
+[ "$GRUESIGHT_PROVIDER" != openai-chat ] || [ -z "${GRUESIGHT_MAX_TOKENS:-}" ] || ARGS+=(--allow-unknown-cost)
 [ -z "${GRUESIGHT_MAX_TOKENS:-}" ] || ARGS+=(--max-tokens "$GRUESIGHT_MAX_TOKENS")
 [ -z "${GRUESIGHT_BASE_URL:-}" ] || ARGS+=(--base-url "$GRUESIGHT_BASE_URL")
 [ -z "$API_KEY_ENV" ] || ARGS+=(--api-key-env "$API_KEY_ENV")

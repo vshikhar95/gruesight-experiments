@@ -161,11 +161,23 @@ def test_the_money_and_the_key(tmp_path):
     assert (out["stop_reason"], out["total_cost_usd"], len(sent)) == ("cost_unknown", None, 1)
     # openai-chat with GRUESIGHT_MAX_TOKENS works without usage.cost and stops cleanly at max_tokens
     out, _, sent = launch(tmp_path / "ds_tok", [STEP], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="20")
-    assert (out["stop_reason"], out["total_cost_usd"], out["is_error"], len(sent)) == ("max_tokens", 0, False, 2)
+    assert (out["stop_reason"], out["total_cost_usd"], out["cost_reported"], out["is_error"], len(sent)) == ("max_tokens", 0, False, False, 2)
+    # a cost that is reported still counts under a token cap: the dollar cap stops the session
+    out, _, sent = launch(tmp_path / "ds_priced", [{**STEP, "cost": 0.3}], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="5000")
+    assert (out["stop_reason"], out["total_cost_usd"], out["cost_reported"], len(sent)) == ("max_cost", 0.6, True, 2)
+    # priced, unpriced, priced: the known sum is kept and capped, and is not called complete
+    out, _, sent = launch(tmp_path / "ds_mixed", [{**STEP, "cost": 0.3}, STEP, {**STEP, "cost": 0.3}], budget=9, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="5000")
+    assert (out["stop_reason"], out["total_cost_usd"], out["cost_reported"], len(sent)) == ("max_cost", 0.6, False, 3)
     # missing token usage fails closed even if the tool call closes the run on that turn
     out, _, sent = launch(tmp_path / "ds_tok_unknown", [{**STEP, "usage": None}], budget=1, provider="openai-chat", model="deepseek-chat", key="ds-secret", GRUESIGHT_KEY_ENV="DEEPSEEK_API_KEY", GRUESIGHT_KEY_FD="7", GRUESIGHT_MAX_TOKENS="20")
     assert (out["stop_reason"], out["subtype"], out["total_cost_usd"], out["is_error"], len(sent)) == ("run_closed", "error_during_execution", None, True, 1)
 
+    # --allow-unknown-cost is refused before any request unless a token cap holds an openai-chat session
+    for name, provider, cap in (("uc_nocap", "openai-chat", ()), ("uc_zero", "openai-chat", ("--max-tokens", "0")), ("uc_local", "local", ("--max-tokens", "20"))):
+        run = tmp_path / "ds_tok" / "run"
+        p = subprocess.run([os.environ.get("GRUESIGHT_LANGCHAIN_PYTHON", str(HERE.parents[1] / ".venv-langchain/bin/python")), "-I", str(HERE / "play.py"), "--provider", provider, "--model", "m", "--max-turns", "1",
+                            "--max-cost-usd", "0.5", "--prompt", "Play.", "--allow-unknown-cost", *cap], env={"PATH": os.environ["PATH"], "GRUESIGHT_RUN": str(run), "GRUESIGHT_BIN": "/nonexistent"}, capture_output=True, text=True, timeout=120)
+        assert p.returncode != 0 and p.stdout == "" and "--allow-unknown-cost is for --provider openai-chat" in p.stderr, (name, p.stderr)
 
 @needs_langchain
 def test_who_answered(tmp_path):

@@ -90,10 +90,15 @@ def test_cost_unknown_openrouter_is_null_local_and_nvidia_are_zero(tmp_path):
     (tmp_path / "run" / "play" / "config.json").unlink()
     out, argv = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", s=seg(cost=0.02))
     assert out["total_cost_usd"] == 0.02 and flag(argv, "--api-key-env") == "DEEPSEEK_API_KEY" and flag(argv, "--max-cost-usd") == "0.5"
-    # openai-chat with max_tokens omits --max-cost-usd and reports 0 (ledger stamps cost_basis=unreported), failing on tokens_unknown
+    # openai-chat with max_tokens keeps the dollar cap and lets a reply omit its cost: the total is what was reported, and `cost_reported` says whether that is all
     (tmp_path / "run" / "play" / "config.json").unlink()
     out, argv = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(unknown=1, cost=0.0))
-    assert out["total_cost_usd"] == 0 and out["is_error"] is False and "--max-cost-usd" not in argv["argv"] and flag(argv, "--max-tokens") == "5000"
+    assert out["total_cost_usd"] == 0 and out["cost_reported"] is False and out["is_error"] is False
+    assert flag(argv, "--max-cost-usd") == "0.5" and flag(argv, "--max-tokens") == "5000" and "--allow-unknown-cost" in argv["argv"]
+    for unknown, complete in ((0, True), (1, False)):   # what was reported is never dropped, whether or not it is all of it
+        (tmp_path / "run" / "play" / "config.json").unlink()
+        out, _ = launch(tmp_path, provider="openai-chat", max_tokens="5000", s=seg(unknown=unknown, cost=2.8))
+        assert (out["total_cost_usd"], out["cost_reported"]) == (2.8, complete)
     (tmp_path / "run" / "play" / "config.json").unlink()
     out, _ = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(stop="tokens_unknown", unknown=1, tok_unknown=1, cost=0.0))
     assert out["is_error"] is True and out["total_cost_usd"] is None
