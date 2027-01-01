@@ -318,7 +318,7 @@ def seeds(text):
     return out
 
 
-if __name__ == "__main__":
+def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     s = p.add_subparsers(dest="cmd", required=True)
     q = s.add_parser("run"); q.add_argument("game", type=pathlib.Path); q.add_argument("out", type=pathlib.Path); q.add_argument("--player", choices=("builtin", "claude", "decide", "script"), required=True)
@@ -333,3 +333,7 @@ if __name__ == "__main__":
     if a.cmd == "run" and a.player in ("builtin", "claude") and not a.model:
         p.error("--model is required for this player")
     {"run": run_all, "person": person, "score": lambda a: score(a.out), "review": review}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
