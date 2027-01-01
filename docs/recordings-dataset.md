@@ -16,10 +16,34 @@ python3 scripts/build_recordings_dataset.py --out OUT \
 - Local user folders in paths are replaced. Sources are never changed.
 - Files that hold inputs and state hashes are copied byte for byte.
 - People's own games are left out unless `--owner-games` is given.
+- `--exclude REGEX` leaves out files by their path in the dataset.
 - It writes `manifest.jsonl` with a SHA-256 for every file, and exits non-zero if a key,
   an email address, a home path or a forbidden word is left.
 
 Unpack archives first; the script reads plain files.
 
-Before an upload: read the terms listed in issue #5, check that one run per game still
-replays from the built folder with the same hashes, and write the dataset card.
+## Runs left out
+
+Runs on NVIDIA's free API (every Nemotron run) are left out. Section 4.2 of the
+[NVIDIA API Trial Terms of Service](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)
+says that, outside the trial use in section 1.2, you may not "distribute or make available to others
+any portion of the API Service or Generated Content". For the current recordings:
+
+```bash
+--exclude nemotron --exclude 'decision-model/2026-12-30/(98-walks|decide-pilot|practice-walks)'
+```
+
+## Replaying a run from the dataset
+
+A run replays only with the adapter it was recorded with. From a copy of the run folder, with
+`playtrace` built and the game fetched at the commit below:
+
+| Runs | `playtrace` commit | Fetched game commit |
+|---|---|---|
+| Slay the Web | `c3459b9` | `cab4f993` |
+| Brogue dungeons | `9b9c80f` | `a9adac61` |
+
+On 2027-01-01 all 99 run folders built by the script replayed with matching hashes and events
+on Linux (58 Brogue, 41 Slay the Web, the Nemotron runs among them).
+
+Before an upload: settle the other terms listed in issue #5 and finish the dataset card.

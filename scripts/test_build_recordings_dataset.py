@@ -67,3 +67,11 @@ def test_build_reports_what_it_cannot_make_safe(tmp_path):
         "key left in game/1-a/log.jsonl",
         "masking would change game/1-a/inputs.jsonl",
     ]
+
+
+def test_excluded_paths_are_left_out(tmp_path):
+    source = tmp_path / "runs"
+    write(source, "1-keep/inputs.jsonl", "{}\n")
+    write(source, "1-drop/inputs.jsonl", "{}\n")
+    manifest, _ = dataset.build([("game", source)], tmp_path / "out", exclude=["-drop/"])
+    assert [entry["path"] for entry in manifest] == ["game/1-keep/inputs.jsonl"]

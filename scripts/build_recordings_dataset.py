@@ -98,7 +98,7 @@ def mask(text: str) -> str:
     return text
 
 
-def build(sets, out: Path, owner_games: bool = False, forbid=()):
+def build(sets, out: Path, owner_games: bool = False, forbid=(), exclude=()):
     """Return (manifest entries, problems). `sets` is a list of (name, source folder)."""
     forbidden = [re.compile(re.escape(word), re.IGNORECASE) for word in forbid]
     written: dict[str, str] = {}
@@ -112,6 +112,8 @@ def build(sets, out: Path, owner_games: bool = False, forbid=()):
                 continue
             rel = path.relative_to(root)
             if not owner_games and is_owner(path):
+                continue
+            if any(re.search(pattern, f"{name}/{rel.as_posix()}") for pattern in exclude):
                 continue
             original = path.read_bytes()
             try:
@@ -166,6 +168,10 @@ def main(argv=None) -> int:
         "--forbid", action="append", default=[], metavar="WORD",
         help="fail if WORD is left anywhere; pass private names here, not in the repository",
     )
+    parser.add_argument(
+        "--exclude", action="append", default=[], metavar="REGEX",
+        help="leave out files whose path in the dataset matches, such as runs that may not be shared",
+    )
     args = parser.parse_args(argv)
     sets = []
     for item in args.sets:
@@ -176,7 +182,7 @@ def main(argv=None) -> int:
     if args.out.exists():
         parser.error(f"{args.out} already exists")
     args.out.mkdir(parents=True)
-    manifest, problems = build(sets, args.out, args.owner_games, args.forbid)
+    manifest, problems = build(sets, args.out, args.owner_games, args.forbid, args.exclude)
     (args.out / "manifest.jsonl").write_text("".join(json.dumps(entry) + "\n" for entry in manifest))
     total = sum(entry["bytes"] for entry in manifest)
     print(f"{len(manifest)} files, {total / 1e6:.1f} MB in {args.out}")
