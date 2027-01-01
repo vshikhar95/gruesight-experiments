@@ -790,6 +790,21 @@ for r in rows:
     said = [t for t, in c.execute("SELECT reply_text FROM model_turns WHERE run_id = ? AND role = 'note_writer' ORDER BY n", (r["run_id"],))]
     assert said == (["I ran into it.", "Done."] if r["role"] == "writer" else []), said
 EOF
+# openai-chat with max_tokens (no usage.cost returned by the server): completes end to end and stamps cost_basis = unreported
+"$PY" -I "$HERE/players/langchain/fake_model.py" "$T/model18.json" "$T/model18b.log" > "$T/model18b.port" & MODELPID2=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$T/model18b.port" ] && break; sleep 0.5; done
+ctl; mkone oc
+"$PY" -I -c 'import sys;p=sys.argv[1];t=open(p).read();open(p,"w").write(t.replace("[guards]", sys.argv[2]+"[guards]", 1))' "$ST/experiment.toml" \
+  "$(printf '[player]\nconnector = "rig"\nprovider = "openai-chat"\nmodel = "scripted"\nbase_url = "http://127.0.0.1:%s/v1"\napi_key_env = "FAKE_COMPAT_KEY"\nmax_tokens = 50000\n' "$(cat "$T/model18b.port")")
+"
+RELAY_CHILD= FAKE_COMPAT_KEY=compat-secret-value relay; RC=$?; snap; kill "$MODELPID2"; wait "$MODELPID2" 2> /dev/null
+[ "$RC" = 0 ] && [ "$(sj oc state)" = complete ] || fail "rig openai-chat max_tokens: rc=$RC $(cat "$T/out.log")"
+pyc "$T/rows.jsonl" <<'EOF' || fail "rig openai-chat max_tokens rows"
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1])]
+assert len(rows) == 1 and (rows[0]["status"], rows[0]["connector"], rows[0]["provider"], rows[0]["cost_basis"], rows[0]["cost"]) == ("ok", "rig", "openai-chat", "unreported", 0), rows
+EOF
+! grep -rq compat-secret-value "$T/out.log" "$(EXPDIR oc)/relay.log" "$T/rows.jsonl" || fail "openai-chat key was logged"
 echo "test_relay: case 18 ok"
 fi
 

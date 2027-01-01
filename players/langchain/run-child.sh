@@ -18,6 +18,23 @@ for v in $NEED ${AFTER:+PLAYTRACE_RECORD} PLAYTRACE_MODEL PLAYTRACE_PROVIDER PLA
   [ -n "${!v:-}" ] || { echo "run-child.sh: $v is not set" >&2; exit 2; }
 done
 case $PLAYTRACE_PROVIDER in openrouter | nvidia | openai-chat | local) ;; *) echo "run-child.sh: PLAYTRACE_PROVIDER must be openrouter, nvidia, openai-chat or local" >&2; exit 2 ;; esac
+if [ -n "${PLAYTRACE_MAX_TOKENS:-}" ]; then
+  [[ $PLAYTRACE_MAX_TOKENS =~ ^[1-9][0-9]*$ ]] || { echo "run-child.sh: PLAYTRACE_MAX_TOKENS must be a positive integer" >&2; exit 2; }
+fi
+if [ -n "${PLAYTRACE_BASE_URL:-}" ]; then
+  URL_HOST=$(python3 -I -c 'import sys; from urllib.parse import urlparse; print(((urlparse(sys.argv[1]).hostname or "").rstrip(".")).lower())' "$PLAYTRACE_BASE_URL")
+  case $PLAYTRACE_PROVIDER in
+    local)
+      case $URL_HOST in localhost | 127.0.0.1 | ::1) ;; *) echo "run-child.sh: provider local requires a loopback base_url (got $URL_HOST)" >&2; exit 2 ;; esac
+      ;;
+    nvidia)
+      [ "$URL_HOST" = integrate.api.nvidia.com ] || { echo "run-child.sh: provider nvidia only allows integrate.api.nvidia.com (use openai-chat for other hosts)" >&2; exit 2; }
+      ;;
+  esac
+fi
+if [ "$PLAYTRACE_PROVIDER" = local ] && { [ -n "${PLAYTRACE_API_KEY_ENV:-}" ] || [ -n "${PLAYTRACE_KEY_FD:-}" ]; }; then
+  echo "run-child.sh: provider local does not accept api_key_env (use openai-chat for authenticated endpoints)" >&2; exit 2
+fi
 PYBIN=${PLAYTRACE_LANGCHAIN_PYTHON:-$HERE/../../.venv-langchain/bin/python}
 [ -x "$PYBIN" ] || { echo "run-child.sh: no $PYBIN: run \`make langchain\` once in the repository" >&2; exit 2; }
 safe_key_env() {
@@ -41,7 +58,9 @@ if [ -n "${PLAYTRACE_KEY_FD:-}" ]; then   # the relay hands the key on an inheri
 fi
 if [ "${RUN_MODE:-}" = writer ]; then unset PLAYTRACE_RUN; else RUN=$(cd "$PLAYTRACE_RUN" && pwd -P) || exit 2; export PLAYTRACE_RUN=$RUN; fi
 if [ -n "$AFTER" ]; then mkdir -p "$PLAYTRACE_RECORD" || exit 2; ERR=$PLAYTRACE_RECORD/play.err; else unset PLAYTRACE_RECORD; mkdir -p "$RUN/cycle"; ERR=$RUN/cycle/play.err; fi
-ARGS=(--provider "$PLAYTRACE_PROVIDER" --model "$PLAYTRACE_MODEL" --max-turns "$TURNS" --max-cost-usd "$PLAYTRACE_MAX_COST_USD")
+MAX_COST=$PLAYTRACE_MAX_COST_USD
+[ "$PLAYTRACE_PROVIDER" = openai-chat ] && [ -n "${PLAYTRACE_MAX_TOKENS:-}" ] && MAX_COST=0
+ARGS=(--provider "$PLAYTRACE_PROVIDER" --model "$PLAYTRACE_MODEL" --max-turns "$TURNS" --max-cost-usd "$MAX_COST")
 [ -z "${PLAYTRACE_MAX_TOKENS:-}" ] || ARGS+=(--max-tokens "$PLAYTRACE_MAX_TOKENS")
 [ -z "${PLAYTRACE_BASE_URL:-}" ] || ARGS+=(--base-url "$PLAYTRACE_BASE_URL")
 [ -z "$API_KEY_ENV" ] || ARGS+=(--api-key-env "$API_KEY_ENV")

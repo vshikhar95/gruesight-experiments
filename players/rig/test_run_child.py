@@ -25,15 +25,15 @@ def seg(stop="model_done", unknown=0, cost=0.01, reported="r/m", used="u/m"):
             "totals": {"requests": 7, "acts": 3, "input_tokens": 100, "output_tokens": 20, "cost_usd": cost, "cost_unknown_requests": unknown}}
 
 
-def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 12\n", allow_paid="", base_url="", api_key_env=""):
+def launch(tmp_path, provider="openrouter", s=None, rc=0, budget="step_budget = 12\n", allow_paid="", base_url="", api_key_env="", max_tokens=""):
     run = tmp_path / "run"
-    run.mkdir(exist_ok=True)
+    run.mkdir(parents=True, exist_ok=True)
     (run / "config.toml").write_text("[store]\n" + budget)
     fake = tmp_path / "playtrace"
     fake.write_text(FAKE)
     fake.chmod(0o755)
     env = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": "q/m:free", "PLAYTRACE_PROVIDER": provider,
-           "PLAYTRACE_MAX_COST_USD": "0.5", "PLAYTRACE_ALLOW_PAID": allow_paid, "PLAYTRACE_BASE_URL": base_url, "PLAYTRACE_API_KEY_ENV": api_key_env, "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else ""}
+           "PLAYTRACE_MAX_COST_USD": "0.5", "PLAYTRACE_MAX_TOKENS": max_tokens, "PLAYTRACE_ALLOW_PAID": allow_paid, "PLAYTRACE_BASE_URL": base_url, "PLAYTRACE_API_KEY_ENV": api_key_env, "FAKE_RC": str(rc), "FAKE_SEG": json.dumps(s) if s else ""}
     p = subprocess.run(["bash", str(HERE / "run-child.sh"), "25", "Play.", "--output-format", "json"], env=env, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
     argv = json.loads((run / "argv.json").read_text())
@@ -90,6 +90,29 @@ def test_cost_unknown_openrouter_is_null_local_and_nvidia_are_zero(tmp_path):
     (tmp_path / "run" / "play" / "config.json").unlink()
     out, argv = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", s=seg(cost=0.02))
     assert out["total_cost_usd"] == 0.02 and flag(argv, "--api-key-env") == "DEEPSEEK_API_KEY" and flag(argv, "--max-cost-usd") == "0.5"
+    # openai-chat with max_tokens omits --max-cost-usd and reports 0 (ledger stamps cost_basis=unreported), failing on tokens_unknown
+    (tmp_path / "run" / "play" / "config.json").unlink()
+    out, argv = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(unknown=1, cost=0.0))
+    assert out["total_cost_usd"] == 0 and out["is_error"] is False and "--max-cost-usd" not in argv["argv"] and flag(argv, "--max-tokens") == "5000"
+    (tmp_path / "run" / "play" / "config.json").unlink()
+    out, _ = launch(tmp_path, provider="openai-chat", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY", max_tokens="5000", s=seg(stop="tokens_unknown", unknown=1, cost=0.0))
+    assert out["is_error"] is True and out["total_cost_usd"] is None
+
+
+def test_remote_local_and_custom_nvidia_hosts_are_refused(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    fake = tmp_path / "playtrace"
+    fake.write_text(FAKE)
+    fake.chmod(0o755)
+    base = {"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path), "PLAYTRACE_BIN": str(fake), "PLAYTRACE_RUN": str(run), "PLAYTRACE_MODEL": "m", "PLAYTRACE_MAX_COST_USD": "0.5"}
+    for extra in (
+        {"PLAYTRACE_PROVIDER": "local", "PLAYTRACE_BASE_URL": "https://api.deepseek.com/v1"},
+        {"PLAYTRACE_PROVIDER": "local", "PLAYTRACE_API_KEY_ENV": "DEEPSEEK_API_KEY"},
+        {"PLAYTRACE_PROVIDER": "nvidia", "PLAYTRACE_BASE_URL": "https://api.openai.com/v1", "PLAYTRACE_API_KEY_ENV": "OPENAI_API_KEY"},
+    ):
+        p = subprocess.run(["bash", str(HERE / "run-child.sh"), "5", "Play.", "--output-format", "json"], env={**base, **extra}, capture_output=True, text=True)
+        assert p.returncode == 2 and p.stdout == "", (extra, p.stderr)
 
 
 def test_model_never_falls_back_to_requested(tmp_path):

@@ -291,7 +291,7 @@ def run(a):
         print(next(iter(shas.values())) if len(shas) == 1 else hashlib.sha256("".join("%s\0%s\0" % kv for kv in sorted(shas.items())).encode()).hexdigest())
     elif c == "player":
         p = experiment.player_of(ledger_exp(r[0]), r[1])
-        v = {"P_CONNECTOR": p["connector"], "P_MODEL": p["model"], "P_PROVIDER": p["provider"], "P_BASEURL": p["base_url"] or "", "P_ALLOWPAID": "1" if p["allow_paid"] else "",
+        v = {"P_CONNECTOR": p["connector"], "P_MODEL": p["model"], "P_PROVIDER": p["provider"], "P_BASEURL": p["base_url"] or "", "P_MAXTOKENS": p["max_tokens"] or "", "P_ALLOWPAID": "1" if p["allow_paid"] else "",
              "P_WALL": p["wall_secs"] or "", "P_PTRANSPORT": "api" if p["transport"] == "tool_loop" else "mcp", "P_LAUNCHER": os.path.join(exp_gates.REPO_ROOT, p["launcher"]),
              "P_KEYENV": p["key_env"] or ""}
         sys.stdout.write("".join("%s=%s\n" % (k, shlex.quote(str(x))) for k, x in v.items()))

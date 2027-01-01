@@ -5,7 +5,7 @@
 # or probe asks for after a run: they record into PLAYTRACE_RECORD (<run>/cycle/note or probe), and exit 1 when the call failed. A player's own launch always exits 0.
 # env: PLAYTRACE_BIN, PLAYTRACE_RUN (+ the binding play reads itself: PLAYTRACE_GAME, ROLE, NOTEBOOK, MEMORY_WRITE, ...), PLAYTRACE_MODEL,
 #      PLAYTRACE_PROVIDER (openrouter|nvidia|openai-chat|local), PLAYTRACE_BASE_URL (optional), PLAYTRACE_MAX_COST_USD, PLAYTRACE_ALLOW_PAID (1 or empty),
-#      PLAYTRACE_API_KEY_ENV (optional uppercase env var name), PLAYTRACE_MAX_TOKENS (optional),
+#      PLAYTRACE_API_KEY_ENV (optional uppercase env var name), PLAYTRACE_MAX_TOKENS (optional positive int; for openai-chat switches from dollar cap to token cap),
 #      PLAYTRACE_KEY_ENV=<UPPERCASE_VAR> + PLAYTRACE_KEY_FD=<fd> (the key's value is read from that fd, exported for play, never echoed or logged;
 #      an already-exported key still works for direct use).
 set -u
@@ -23,6 +23,23 @@ for v in PLAYTRACE_BIN PLAYTRACE_RUN PLAYTRACE_MODEL PLAYTRACE_PROVIDER PLAYTRAC
   [ -n "${!v:-}" ] || { echo "run-child.sh: $v is not set" >&2; exit 2; }
 done
 case $PLAYTRACE_PROVIDER in openrouter | nvidia | openai-chat | local) ;; *) echo "run-child.sh: PLAYTRACE_PROVIDER must be openrouter, nvidia, openai-chat or local" >&2; exit 2 ;; esac
+if [ -n "${PLAYTRACE_MAX_TOKENS:-}" ]; then
+  [[ $PLAYTRACE_MAX_TOKENS =~ ^[1-9][0-9]*$ ]] || { echo "run-child.sh: PLAYTRACE_MAX_TOKENS must be a positive integer" >&2; exit 2; }
+fi
+if [ -n "${PLAYTRACE_BASE_URL:-}" ]; then
+  URL_HOST=$(python3 -I -c 'import sys; from urllib.parse import urlparse; print(((urlparse(sys.argv[1]).hostname or "").rstrip(".")).lower())' "$PLAYTRACE_BASE_URL")
+  case $PLAYTRACE_PROVIDER in
+    local)
+      case $URL_HOST in localhost | 127.0.0.1 | ::1) ;; *) echo "run-child.sh: provider local requires a loopback base_url (got $URL_HOST)" >&2; exit 2 ;; esac
+      ;;
+    nvidia)
+      [ "$URL_HOST" = integrate.api.nvidia.com ] || { echo "run-child.sh: provider nvidia only allows integrate.api.nvidia.com (use openai-chat for other hosts)" >&2; exit 2; }
+      ;;
+  esac
+fi
+if [ "$PLAYTRACE_PROVIDER" = local ] && { [ -n "${PLAYTRACE_API_KEY_ENV:-}" ] || [ -n "${PLAYTRACE_KEY_FD:-}" ]; }; then
+  echo "run-child.sh: provider local does not accept api_key_env (use openai-chat for authenticated endpoints)" >&2; exit 2
+fi
 safe_key_env() {
   local n=${1:-}
   case $n in
@@ -55,7 +72,8 @@ BEFORE=$(python3 -I "$HERE/result.py" count "$RUN"); RC=1
 emit() { python3 -I "$HERE/result.py" result "$RUN" "$PLAYTRACE_PROVIDER" "$RC" "$BEFORE" "$OUT/play.out"; rm -rf "$CWD"; }
 trap emit EXIT
 ARGS=(play --provider "$PLAYTRACE_PROVIDER" --model "$PLAYTRACE_MODEL" --max-turns "$TURNS" --max-acts "$(python3 -I "$HERE/result.py" budget "$RUN")")
-[ "$PLAYTRACE_PROVIDER" = nvidia ] || ARGS+=(--max-cost-usd "$PLAYTRACE_MAX_COST_USD")
+TOKEN_ONLY=0; [ "$PLAYTRACE_PROVIDER" = openai-chat ] && [ -n "${PLAYTRACE_MAX_TOKENS:-}" ] && TOKEN_ONLY=1
+[ "$PLAYTRACE_PROVIDER" = nvidia ] || [ "$TOKEN_ONLY" = 1 ] || ARGS+=(--max-cost-usd "$PLAYTRACE_MAX_COST_USD")
 [ -z "${PLAYTRACE_MAX_TOKENS:-}" ] || ARGS+=(--max-tokens "$PLAYTRACE_MAX_TOKENS")
 [ -z "${PLAYTRACE_BASE_URL:-}" ] || ARGS+=(--base-url "$PLAYTRACE_BASE_URL")
 [ -z "$API_KEY_ENV" ] || ARGS+=(--api-key-env "$API_KEY_ENV")

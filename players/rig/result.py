@@ -37,12 +37,12 @@ def result(run, provider, rc, before, answer=None):
     if seg is None:
         return {"type": "result", "subtype": "error_during_execution", "total_cost_usd": None, "num_turns": 0, "stop_reason": None, "is_error": True}
     t, stop = seg.get("totals") or {}, seg.get("stop_reason") or ""
-    sub = "error_max_turns" if stop == "max_turns" else "error_during_execution" if stop.startswith("error") or rc != 0 else "success"
+    sub = "error_max_turns" if stop == "max_turns" else "error_during_execution" if stop.startswith("error") or stop == "tokens_unknown" or rc != 0 else "success"
     # a resumed session's total is cumulative, as Claude Code's is: note_method.py takes this call's cost as the step from the total before
     parts = [t] if not os.environ.get("PLAYTRACE_RECORD") or seg.get("fresh") else [*session_totals(run, before), t]
-    free_cost = provider in ("local", "nvidia")
-    cost = 0 if free_cost else round(sum(p.get("cost_usd") or 0 for p in parts), 9) if all(p.get("cost_unknown_requests") == 0 for p in parts) else None
-    if len(parts) > 1 and not free_cost and sub == "error_during_execution" and not t.get("requests"):
+    unpriced = provider in ("local", "nvidia") or (provider == "openai-chat" and bool(os.environ.get("PLAYTRACE_MAX_TOKENS")))
+    cost = None if stop == "tokens_unknown" else 0 if unpriced else round(sum(p.get("cost_usd") or 0 for p in parts), 9) if all(p.get("cost_unknown_requests") == 0 for p in parts) else None
+    if len(parts) > 1 and not unpriced and sub == "error_during_execution" and not t.get("requests"):
         cost = None   # the call after the run made no request that was answered: what it cost is not known
     out = {"type": "result", "subtype": sub, "total_cost_usd": cost, "num_turns": t.get("requests"), "stop_reason": stop, "is_error": sub == "error_during_execution"}
     if seg.get("session_id"):

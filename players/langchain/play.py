@@ -39,14 +39,20 @@ PROVIDERS = {
 }
 KEY_ENV_RE = re.compile(r"^[A-Z_][A-Z0-9_]{0,63}$")
 UNSAFE_KEY_ENVS = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "IFS", "ENV", "BASH_ENV"}
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+NVIDIA_HOST = "integrate.api.nvidia.com"
 
 
 def is_valid_key_env(name):
     return bool(KEY_ENV_RE.fullmatch(name)) and name not in UNSAFE_KEY_ENVS and not name.startswith(("LD_", "DYLD_", "PYTHON", "PLAYTRACE_"))
 
 
+def url_host(url):
+    return (urlparse(url).hostname or "").rstrip(".").lower()
+
+
 def is_openrouter_host(url):
-    host = (urlparse(url).hostname or "").rstrip(".").lower()
+    host = url_host(url)
     return host == "openrouter.ai" or host.endswith(".openrouter.ai")
 # what the MCP server gets of our environment (players/codex/config.toml has the same list): never a key
 SERVER_ENV = ("HOME", "PATH", "PLAYTRACE_WORKSPACE", "PLAYTRACE_ROLE", "PLAYTRACE_RUN", "PLAYTRACE_GAME", "PLAYTRACE_NOTEBOOK", "PLAYTRACE_NOTES_MODE", "PLAYTRACE_EXPERIENCE_SINCE_FORK",
@@ -371,8 +377,14 @@ def main():
     # the money and key rules of `playtrace play`, before anything is sent
     if a.base_url and a.provider != "openrouter" and is_openrouter_host(a.base_url):
         raise SystemExit("play.py: use --provider openrouter for openrouter.ai so OpenRouter's paid-model spend guard applies")
-    if a.base_url and a.provider in ("openai-chat", "nvidia") and not a.api_key_env:
-        raise SystemExit("play.py: --base-url with --provider %s requires --api-key-env VAR so the default key is not sent to another host" % a.provider)
+    if a.base_url and a.provider == "local" and url_host(a.base_url) not in LOOPBACK_HOSTS:
+        raise SystemExit("play.py: --base-url for provider local must be a loopback host (localhost, 127.0.0.1, ::1); use openai-chat for remote servers")
+    if a.base_url and a.provider == "nvidia" and url_host(a.base_url) != NVIDIA_HOST:
+        raise SystemExit("play.py: provider nvidia only allows %s (use openai-chat for other hosts)" % NVIDIA_HOST)
+    if a.provider == "local" and a.api_key_env is not None:
+        raise SystemExit("play.py: --api-key-env is not allowed for provider local; use openai-chat for authenticated endpoints")
+    if a.base_url and a.provider == "openai-chat" and not a.api_key_env:
+        raise SystemExit("play.py: --base-url with --provider openai-chat requires --api-key-env VAR so the default key is not sent to another host")
     if a.api_key_env is not None and not is_valid_key_env(a.api_key_env):
         raise SystemExit("play.py: --api-key-env must be a safe uppercase env var name like DEEPSEEK_API_KEY (never a raw key)")
     if a.provider == "openrouter" and not a.model.endswith(":free") and not (a.allow_paid and a.max_cost_usd > 0):
@@ -386,8 +398,10 @@ def main():
     info, cfg, started = {"versions": versions()}, run_config(run), now()
     folders = earlier(run, record) if a.resume else []
     segments = {d: json.loads((d / "config.json").read_text())["segments"] if (d / "config.json").exists() else [] for d in {record, *folders}}
+    token_capped_compat = a.provider == "openai-chat" and a.max_tokens > 0 and a.max_cost_usd == 0
     strict_cost = a.allow_paid or (a.max_cost_usd > 0 and a.provider == "openai-chat")
-    ref = Referee(record, a.model, a.max_turns, a.max_cost_usd, PROVIDERS[a.provider][3], keep=(cfg.get("store") or {}).get("history_steps"), playing=not (a.resume or a.ask), fresh=a.ask, allow_paid=a.allow_paid, strict_cost=strict_cost, max_tokens=a.max_tokens)
+    unknown_cost = 0.0 if token_capped_compat else PROVIDERS[a.provider][3]
+    ref = Referee(record, a.model, a.max_turns, a.max_cost_usd, unknown_cost, keep=(cfg.get("store") or {}).get("history_steps"), playing=not (a.resume or a.ask), fresh=a.ask, allow_paid=a.allow_paid, strict_cost=strict_cost, max_tokens=a.max_tokens)
     answer = None
     try:
         if a.ask:
@@ -407,8 +421,8 @@ def main():
                              "max_turns": a.max_turns, "max_cost_usd": a.max_cost_usd, "max_tokens": a.max_tokens, "allow_paid": a.allow_paid, "history_steps": ref.keep, "started": started, "ended": now(), "stop_reason": stop,
                              "totals": t, **({"fresh": True} if a.ask else {}), **info})
     (record / "config.json").write_text(json.dumps({"segments": segments[record]}, indent=1) + "\n")
-    failed = stop.startswith("error")
-    unknown = any(s["cost_unknown_requests"] for s in [*before, t]) or (failed and not t["requests"])
+    failed = stop.startswith("error") or stop == "tokens_unknown"
+    unknown = stop == "tokens_unknown" or any(s["cost_unknown_requests"] for s in [*before, t]) or (failed and not t["requests"])
     out = {"type": "result", "subtype": "error_during_execution" if failed else "error_max_turns" if stop == "max_turns" else "success",
            "total_cost_usd": None if unknown else round(sum(s["cost_usd"] for s in [*before, t]), 9), "num_turns": t["requests"], "stop_reason": stop, "is_error": failed}
     if not a.ask:
