@@ -106,7 +106,7 @@ def store_file(store):
     path = Path(os.path.realpath(store[len(prefix):]))
     if set("%?#") & set(str(path)):   # SQLAlchemy would decode or cut these, and open a file other than the one checked here
         raise ExperimentError("--store path must not contain %%, ? or #: %s" % path)
-    if path.name.casefold() in {exp_db.DB_FILE, "gruesight.db"}:   # casefold: macOS volumes ignore case
+    if path.name.casefold() in {exp_db.DB_FILE, "gruesight.db", "playtrace.db"}:   # casefold: macOS volumes ignore case
         raise ExperimentError("--store names the workspace database itself (%s): MLflow would write its own tables into it" % path)
     root = exp_export._git_root(path.parent)
     if root:
