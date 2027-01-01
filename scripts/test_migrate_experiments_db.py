@@ -79,3 +79,17 @@ def test_migrate_fails_closed_and_cleans_up_on_bad_seal_hash(tmp_path, monkeypat
     with pytest.raises(ExperimentError, match="seal verification failed"):
         migrate_experiments_db.migrate(ws)
     assert not (ws / exp_db.DB_FILE).exists(), "failed migration must leave no partial experiments.db"
+
+
+def test_migrate_falls_back_to_legacy_playtrace_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    ws = tmp_path / "ws"
+    c, src_db = make_legacy_gruesight_db(ws)
+    c.execute("INSERT INTO experiments VALUES ('g/legacy', 'm', 'p', NULL, 'c', 3)")
+    c.close()
+    src_db.rename(ws / "playtrace.db")
+    summary = migrate_experiments_db.migrate(ws)
+    assert summary["experiments"] == 1
+    dst = exp_db.connect(ws, readonly=True)
+    assert dst.execute("SELECT id FROM experiments").fetchall() == [("g/legacy",)]
+    dst.close()

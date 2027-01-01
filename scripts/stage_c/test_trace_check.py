@@ -212,3 +212,9 @@ def test_main_prints_one_line_and_its_status(tmp_path, capsys):
     tool_loop(tmp_path)
     assert trace_check.main([str(tmp_path), "rig", "--steps", "1"]) == 0 and json.loads(capsys.readouterr().out)["ok"]
     assert trace_check.main([str(tmp_path), "codex-cli"]) == 1
+
+
+def test_game_tool_accepts_gruesight_and_legacy_playtrace_prefixes():
+    assert trace_check.game_tool("mcp__gruesight__step") == "step"
+    assert trace_check.game_tool("mcp__playtrace__step") == "step"
+    assert trace_check.game_tool("mcp__other__step") == "mcp__other__step"
