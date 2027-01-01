@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a bug in the experiment runner, player launchers, ledger, or study reports
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! We currently accept issues only (no external pull requests — see `CONTRIBUTING.md`).
+        For core `playtrace` binary or game adapter issues, please use [vshikhar95/playtrace](https://github.com/vshikhar95/playtrace/issues).
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Briefly describe what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command, manifest snippet, and output
+      description: Paste the exact command, relevant `[player]` / `[guards]` lines, and the error or `relay.log` tail.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, `playtrace version --json`, connector/provider, and `playtrace-experiments` commit.
+      placeholder: "macOS 15 arm64, playtrace 0.1.0, rig / openrouter"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps needed to reproduce the issue.
+    validations:
+      required: false

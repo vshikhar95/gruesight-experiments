@@ -46,3 +46,24 @@ uv run python scripts/study_report.py "$PLAYTRACE_WORKSPACE/experiments/<game>/<
 - `scripts/mlflow_export.py` — Optional local MLflow exporter.
 - `players/` — Isolated launchers for Claude Code (`claude-mcp`), Codex (`codex`), LangChain (`langchain`), and `playtrace play` (`rig`).
 - `note-methods/`, `experiments/`, `reports/`, `lexicons/`, `otel/`, `docs/` — Study designs, artifacts, and reports.
+
+## Docs & reports
+
+| Category | Read |
+|---|---|
+| **Experiment runner & gates** | [docs/experiment-howto.md](docs/experiment-howto.md), [docs/study-gates.md](docs/study-gates.md) |
+| **Isolated player launchers** | [players/claude-mcp/README.md](players/claude-mcp/README.md), [players/codex/README.md](players/codex/README.md), [players/langchain/README.md](players/langchain/README.md), [players/rig/README.md](players/rig/README.md) |
+| **Published reports** | [reports/README.md](reports/README.md) (Brogue text-vs-screenshot, SDLPoP memory & ceiling studies) |
+| **Study designs & pilots** | [docs/memory-ladder.md](docs/memory-ladder.md), [docs/sdlpop-memory-study-prereg.md](docs/sdlpop-memory-study-prereg.md), [docs/sdlpop-pilot-2026-11-28.md](docs/sdlpop-pilot-2026-11-28.md), [docs/notes-probe-2026-11-28.md](docs/notes-probe-2026-11-28.md), [docs/sdlpop-level-map.md](docs/sdlpop-level-map.md) |
+| **Contributing & AI-authored policy** | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+## Development & tests
+
+```bash
+make venv             # create .venv via uv
+make test-python      # pytest unit & experiment-layer suite
+make test-langchain   # LangChain player tests (builds .venv-langchain)
+make test-relay       # end-to-end relay suite against mock adapter (set PLAYTRACE_BIN)
+make test-quickstart  # end-to-end quickstart + HTML report
+make test-mlflow      # optional MLflow exporter tests
+```

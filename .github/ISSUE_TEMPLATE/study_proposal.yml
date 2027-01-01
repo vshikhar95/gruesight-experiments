@@ -1,0 +1,29 @@
+name: Study proposal or report feedback
+description: Propose a comparative study, replication, or methodology critique of a published report
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to propose a new experiment design, share replication results, or flag a methodological issue in `reports/`.
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question or report reference
+      description: What hypothesis or comparison do you want to test, or which published report are you critiquing/replicating?
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Game, arms, and controls
+      description: Game/checkpoint, arms to compare (models, memory/notes, observation modes), budgets, and primary outcome metric.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Confounds, limits, or open questions
+      description: Known threats to validity, spend estimates, or changes needed in the runner.
+    validations:
+      required: false

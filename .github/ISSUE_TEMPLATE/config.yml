@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Core playtrace engine / CLI / game adapter issue
+    url: https://github.com/vshikhar95/playtrace/issues/new/choose
+    about: Bugs or feature requests for the core playtrace Rust binary, PROTOCOL.md, SDKs, or game adapters belong in vshikhar95/playtrace.
